@@ -15,7 +15,7 @@ android {
   defaultConfig {
     applicationId = "com.novanex.novakey"
     minSdk = 24
-    targetSdk = 34
+    targetSdk = 36
     versionCode = 2
     versionName = "2.0"
 
@@ -35,12 +35,20 @@ android {
       storePassword = System.getenv("STORE_PASSWORD")
       keyAlias = "upload"
       keyPassword = System.getenv("KEY_PASSWORD")
+      enableV1Signing = true
+      enableV2Signing = true
+      enableV3Signing = true
+      enableV4Signing = true
     }
     create("debugConfig") {
       storeFile = file("${rootDir}/debug.keystore")
       storePassword = "android"
       keyAlias = "androiddebugkey"
       keyPassword = "android"
+      enableV1Signing = true
+      enableV2Signing = true
+      enableV3Signing = true
+      enableV4Signing = true
     }
   }
 
