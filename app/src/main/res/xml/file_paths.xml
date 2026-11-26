@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <files-path
+        name="emotes"
+        path="emotes/" />
+    <files-path
+        name="stickers"
+        path="stickers/" />
+    <files-path
+        name="backgrounds"
+        path="backgrounds/" />
+    <files-path
+        name="updates"
+        path="updates/" />
+    <cache-path
+        name="shared_media"
+        path="shared_media/" />
+</paths>

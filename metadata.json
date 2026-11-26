@@ -1,0 +1,6 @@
+{
+  "name": "NOVAKEY",
+  "description": "Premium Myanmar Unicode & Multilingual Android System Keyboard powered by NOVANEX.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
