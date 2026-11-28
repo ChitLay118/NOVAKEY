@@ -48,14 +48,17 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.novanex.novakey.ui.theme.MyanmarKeyboardFontFamily
 import com.novanex.novakey.data.local.PersonalWordEntity
-import com.novanex.novakey.data.models.KeyboardLanguage
 import com.novanex.novakey.data.models.KeyboardSettings
+import com.novanex.novakey.multilang.LanguageProfile
+import com.novanex.novakey.multilang.LanguageSelectorManager
+import com.novanex.novakey.multilang.ScriptGroup
 import com.novanex.novakey.myanmar.ZawgyiConverter
 
 @Composable
 fun LanguagesScreen(
     settings: KeyboardSettings,
     personalWords: List<PersonalWordEntity>,
+    availableLanguages: List<LanguageProfile> = LanguageSelectorManager.BUILT_IN_PROFILES,
     onToggleLanguage: (String) -> Unit,
     onMoveLanguage: (String, Int) -> Unit,
     onSetActiveLanguage: (String) -> Unit,
@@ -70,10 +73,28 @@ fun LanguagesScreen(
     var shortcutExpansion by remember { mutableStateOf("") }
     val clipboardManager = LocalClipboardManager.current
 
-    val orderedLanguages = remember(settings.enabledLanguageIds) {
-        val enabled = settings.enabledLanguageIds.map { KeyboardLanguage.fromId(it) }
-        val disabled = KeyboardLanguage.entries.filter { it.id !in settings.enabledLanguageIds }
-        enabled + disabled
+    val profileById = remember(availableLanguages) {
+        availableLanguages.associateBy { it.id }
+    }
+    val enabledProfiles = remember(settings.enabledLanguageIds, profileById) {
+        settings.enabledLanguageIds.mapNotNull { id ->
+            profileById[id] ?: LanguageSelectorManager.resolveFallbackProfile(id)
+        }
+    }
+    val builtInDisabled = remember(settings.enabledLanguageIds, availableLanguages) {
+        availableLanguages.filter {
+            it.parsedScriptGroup == ScriptGroup.BUILT_IN && it.id !in settings.enabledLanguageIds
+        }
+    }
+    val groupADisabled = remember(settings.enabledLanguageIds, availableLanguages) {
+        availableLanguages.filter {
+            it.parsedScriptGroup == ScriptGroup.GROUP_A_CORE && it.id !in settings.enabledLanguageIds
+        }
+    }
+    val groupBDisabled = remember(settings.enabledLanguageIds, availableLanguages) {
+        availableLanguages.filter {
+            it.parsedScriptGroup == ScriptGroup.GROUP_B_EXTENDED && it.id !in settings.enabledLanguageIds
+        }
     }
 
     LazyColumn(
@@ -90,71 +111,66 @@ fun LanguagesScreen(
             )
         }
 
-        items(orderedLanguages, key = { it.id }) { lang ->
+        items(enabledProfiles + builtInDisabled, key = { it.id }) { lang ->
             val enabled = lang.id in settings.enabledLanguageIds
             val active = lang.id == settings.activeLanguageId
             val enabledIdx = settings.enabledLanguageIds.indexOf(lang.id)
 
-            Card(
-                colors = CardDefaults.cardColors(
-                    containerColor = if (active) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
-                    else MaterialTheme.colorScheme.surface
-                ),
-                shape = RoundedCornerShape(16.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    modifier = Modifier.padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(lang.displayName, style = MaterialTheme.typography.titleMedium)
-                            if (active) {
-                                Spacer(Modifier.width(8.dp))
-                                Surface(color = MaterialTheme.colorScheme.primary, shape = RoundedCornerShape(6.dp)) {
-                                    Text(
-                                        "ACTIVE",
-                                        color = MaterialTheme.colorScheme.onPrimary,
-                                        fontSize = 10.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                                    )
-                                }
-                            }
-                        }
-                        Text(
-                            text = "${lang.nativeLabel} · Offline Pack",
-                            fontFamily = MyanmarKeyboardFontFamily,
-                            fontSize = 13.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    if (enabled) {
-                        IconButton(
-                            onClick = { onMoveLanguage(lang.id, -1) },
-                            enabled = enabledIdx > 0
-                        ) {
-                            Icon(Icons.Default.ArrowUpward, "Move up", modifier = Modifier.size(18.dp))
-                        }
-                        IconButton(
-                            onClick = { onMoveLanguage(lang.id, 1) },
-                            enabled = enabledIdx < settings.enabledLanguageIds.lastIndex
-                        ) {
-                            Icon(Icons.Default.ArrowDownward, "Move down", modifier = Modifier.size(18.dp))
-                        }
-                        if (!active) {
-                            OutlinedButton(onClick = { onSetActiveLanguage(lang.id) }) {
-                                Text("Use")
-                            }
-                        }
-                    }
-                    Spacer(Modifier.width(6.dp))
-                    Switch(
-                        checked = enabled,
-                        onCheckedChange = { onToggleLanguage(lang.id) }
-                    )
-                }
+            LanguagePackCard(
+                lang = lang,
+                enabled = enabled,
+                active = active,
+                enabledIdx = enabledIdx,
+                enabledCount = settings.enabledLanguageIds.size,
+                onMoveLanguage = onMoveLanguage,
+                onSetActiveLanguage = onSetActiveLanguage,
+                onToggleLanguage = onToggleLanguage
+            )
+        }
+
+        if (groupADisabled.isNotEmpty()) {
+            item {
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    ScriptGroup.GROUP_A_CORE.label,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+            items(groupADisabled, key = { "ga_${it.id}" }) { lang ->
+                LanguagePackCard(
+                    lang = lang,
+                    enabled = false,
+                    active = false,
+                    enabledIdx = -1,
+                    enabledCount = settings.enabledLanguageIds.size,
+                    onMoveLanguage = onMoveLanguage,
+                    onSetActiveLanguage = onSetActiveLanguage,
+                    onToggleLanguage = onToggleLanguage
+                )
+            }
+        }
+
+        if (groupBDisabled.isNotEmpty()) {
+            item {
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    ScriptGroup.GROUP_B_EXTENDED.label,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+            items(groupBDisabled, key = { "gb_${it.id}" }) { lang ->
+                LanguagePackCard(
+                    lang = lang,
+                    enabled = false,
+                    active = false,
+                    enabledIdx = -1,
+                    enabledCount = settings.enabledLanguageIds.size,
+                    onMoveLanguage = onMoveLanguage,
+                    onSetActiveLanguage = onSetActiveLanguage,
+                    onToggleLanguage = onToggleLanguage
+                )
             }
         }
 
@@ -303,3 +319,80 @@ fun LanguagesScreen(
         }
     }
 }
+
+@Composable
+private fun LanguagePackCard(
+    lang: LanguageProfile,
+    enabled: Boolean,
+    active: Boolean,
+    enabledIdx: Int,
+    enabledCount: Int,
+    onMoveLanguage: (String, Int) -> Unit,
+    onSetActiveLanguage: (String) -> Unit,
+    onToggleLanguage: (String) -> Unit
+) {
+    Card(
+        colors = CardDefaults.cardColors(
+            containerColor = if (active) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
+            else MaterialTheme.colorScheme.surface
+        ),
+        shape = RoundedCornerShape(16.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("lang_card_${lang.id}")
+    ) {
+        Row(
+            modifier = Modifier.padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(lang.displayName, style = MaterialTheme.typography.titleMedium)
+                    if (active) {
+                        Spacer(Modifier.width(8.dp))
+                        Surface(color = MaterialTheme.colorScheme.primary, shape = RoundedCornerShape(6.dp)) {
+                            Text(
+                                "ACTIVE",
+                                color = MaterialTheme.colorScheme.onPrimary,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
+                }
+                Text(
+                    text = "${lang.nativeLabel} · ${lang.unicodeRange}",
+                    fontFamily = MyanmarKeyboardFontFamily,
+                    fontSize = 13.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            if (enabled) {
+                IconButton(
+                    onClick = { onMoveLanguage(lang.id, -1) },
+                    enabled = enabledIdx > 0
+                ) {
+                    Icon(Icons.Default.ArrowUpward, "Move up", modifier = Modifier.size(18.dp))
+                }
+                IconButton(
+                    onClick = { onMoveLanguage(lang.id, 1) },
+                    enabled = enabledIdx in 0 until (enabledCount - 1)
+                ) {
+                    Icon(Icons.Default.ArrowDownward, "Move down", modifier = Modifier.size(18.dp))
+                }
+                if (!active) {
+                    OutlinedButton(onClick = { onSetActiveLanguage(lang.id) }) {
+                        Text("Use")
+                    }
+                }
+            }
+            Spacer(Modifier.width(6.dp))
+            Switch(
+                checked = enabled,
+                onCheckedChange = { onToggleLanguage(lang.id) }
+            )
+        }
+    }
+}
+

@@ -276,9 +276,11 @@ fun NovaKeyCompanionRoot(
                                 )
                             }
                             composable(NovaRoute.LANGUAGES.route) {
+                                val availableLanguages = remember { viewModel.getAllAvailableLanguages() }
                                 LanguagesScreen(
                                     settings = settings,
                                     personalWords = personalWords,
+                                    availableLanguages = availableLanguages,
                                     onToggleLanguage = viewModel::toggleLanguageEnabled,
                                     onMoveLanguage = viewModel::moveLanguage,
                                     onSetActiveLanguage = viewModel::setActiveLanguage,

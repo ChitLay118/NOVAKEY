@@ -387,7 +387,7 @@ class KeyboardController(
         val ic = inputConnectionProvider() ?: return
         app.myanmarInputEngine.finishComposing(ic)
         val s = _state.value
-        val lang = KeyboardLanguage.fromId(s.activeLanguageId)
+        val lang = app.languageSelectorManager.getProfile(s.activeLanguageId)
 
         if (lang.isPhonetic && s.composingPhonetic.isNotEmpty()) {
             ic.commitText(candidate, 1)
@@ -551,7 +551,7 @@ class KeyboardController(
 
     private fun commitCharacterInput(ic: InputConnection, text: String, isAlphaChar: Boolean) {
         val s = _state.value
-        val lang = KeyboardLanguage.fromId(s.activeLanguageId)
+        val lang = app.languageSelectorManager.getProfile(s.activeLanguageId)
 
         // Snapshot before major word change for Undo support
         if (!s.isPasswordField) {
@@ -581,8 +581,8 @@ class KeyboardController(
             _state.update { it.copy(composingPhonetic = "", candidates = emptyList()) }
         }
 
-        if (lang.isMyanmar && !lang.isPhonetic && s.layer == KeyboardLayer.ALPHA) {
-            app.myanmarInputEngine.commitMyanmarText(ic, text)
+        if (s.layer == KeyboardLayer.ALPHA) {
+            app.inputEngineRouter.commitAlphaText(ic, text, s.activeLanguageId)
         } else {
             ic.commitText(text, 1)
         }
@@ -597,9 +597,9 @@ class KeyboardController(
 
     private fun handleSpace(ic: InputConnection) {
         val s = _state.value
-        val lang = KeyboardLanguage.fromId(s.activeLanguageId)
+        val lang = app.languageSelectorManager.getProfile(s.activeLanguageId)
 
-        app.myanmarInputEngine.finishComposing(ic)
+        app.inputEngineRouter.finishComposing(ic, s.activeLanguageId)
 
         // Commit top phonetic candidate + space when in Phonetic mode
         if (lang.isPhonetic && s.composingPhonetic.isNotEmpty()) {
@@ -697,7 +697,8 @@ class KeyboardController(
             return
         }
 
-        if (!app.myanmarInputEngine.handleBackspace(ic)) {
+        val strategy = app.inputEngineRouter.resolveStrategy(s.activeLanguageId)
+        if (!strategy.handleBackspace(ic, s.activeLanguageId)) {
             ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DEL))
             ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DEL))
         }
@@ -741,7 +742,7 @@ class KeyboardController(
             return
         }
         val before = ic.getTextBeforeCursor(40, 0)?.toString().orEmpty()
-        val lang = KeyboardLanguage.fromId(s.activeLanguageId)
+        val lang = app.languageSelectorManager.getProfile(s.activeLanguageId)
         val token = extractTrailingToken(before)
 
         val list = if (token.isNotEmpty()) {

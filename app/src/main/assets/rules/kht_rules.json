@@ -1,0 +1,31 @@
+{
+  "id": "kht",
+  "canonicalReorder": true,
+  "preventDuplicateMarks": true,
+  "replacements": [
+    { "trigger": "\u109A\u103A", "replaceWith": "\u103A\u109A" },
+    { "trigger": "\u109B\u103A", "replaceWith": "\u103A\u109B" },
+    { "trigger": "\uAA7E\u103A", "replaceWith": "\u103A\uAA7E" },
+    { "trigger": "\uAA7F\u103A", "replaceWith": "\u103A\uAA7F" }
+  ],
+  "combiningMarkRanks": {
+    "U+103B": 10,
+    "U+103C": 10,
+    "U+1082": 10,
+    "U+1084": 20,
+    "U+1031": 20,
+    "U+102D": 30,
+    "U+1085": 30,
+    "U+1086": 30,
+    "U+102F": 40,
+    "U+1030": 40,
+    "U+1083": 50,
+    "U+102C": 50,
+    "U+1036": 60,
+    "U+103A": 70,
+    "U+109A": 90,
+    "U+109B": 90,
+    "U+AA7E": 90,
+    "U+AA7F": 90
+  }
+}

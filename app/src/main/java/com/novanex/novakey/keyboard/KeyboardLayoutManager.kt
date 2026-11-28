@@ -2,6 +2,8 @@ package com.novanex.novakey.keyboard
 
 import com.novanex.novakey.data.models.KeyboardLanguage
 import com.novanex.novakey.data.models.KeyboardSettings
+import com.novanex.novakey.multilang.DynamicKeyboardBuilder
+import com.novanex.novakey.multilang.LanguageSelectorManager
 
 /**
  * Provides NOVAKEY keyboard layouts:
@@ -30,7 +32,13 @@ object KeyboardLayoutManager {
                 KeyboardLanguage.SHAN.id -> buildShanLayout(settings)
                 KeyboardLanguage.MON.id -> buildMonLayout(settings)
                 KeyboardLanguage.KAREN.id -> buildKarenLayout(settings)
-                else -> buildQwerty(settings, isPhonetic = false)
+                KeyboardLanguage.ENGLISH_US.id -> buildQwerty(settings, isPhonetic = false)
+                else -> DynamicKeyboardBuilder.buildAlphaRows(
+                    languageId = languageId,
+                    settings = settings,
+                    topActionIcons = buildTopActionIcons(),
+                    bottomRowBuilder = ::buildBottomRow
+                ) ?: buildQwerty(settings, isPhonetic = false)
             }
         }
     }
@@ -74,8 +82,8 @@ object KeyboardLayoutManager {
     )
 
     fun getNumberStripKeys(languageId: String): List<KeySpec> {
-        val isMm = KeyboardLanguage.fromId(languageId).isMyanmar &&
-            languageId != KeyboardLanguage.MYANMAR_PHONETIC.id
+        val isMm = LanguageSelectorManager.resolveIsMyanmar(languageId) &&
+            !LanguageSelectorManager.resolveIsPhonetic(languageId)
         val digits = if (isMm) {
             listOf("၁", "၂", "၃", "၄", "၅", "၆", "၇", "၈", "၉", "၀")
         } else {
@@ -493,7 +501,7 @@ object KeyboardLayoutManager {
                 )
             )
         }
-        if (isMyanmar && settings.activeLanguageId != KeyboardLanguage.MYANMAR_PHONETIC.id) {
+        if (isMyanmar && LanguageSelectorManager.resolveSupportsVirama(settings.activeLanguageId)) {
             list.add(
                 KeySpec(
                     id = "virama_stack",
@@ -529,12 +537,7 @@ object KeyboardLayoutManager {
             )
         }
 
-        val badge = when (settings.activeLanguageId) {
-            KeyboardLanguage.MYANMAR_STANDARD.id -> "◀  Unicode  ▶"
-            KeyboardLanguage.MYANMAR_PHONETIC.id -> "◀  Phonetic  ▶"
-            KeyboardLanguage.ENGLISH_US.id -> "◀  English  ▶"
-            else -> "◀  ${KeyboardLanguage.fromId(settings.activeLanguageId).shortBadge}  ▶"
-        }
+        val badge = LanguageSelectorManager.resolveSpacebarLabel(settings.activeLanguageId)
 
         list.add(
             KeySpec(

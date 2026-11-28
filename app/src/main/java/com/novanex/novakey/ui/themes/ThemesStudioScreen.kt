@@ -74,6 +74,7 @@ import coil.compose.AsyncImage
 import com.novanex.novakey.ui.theme.MyanmarKeyboardFontFamily
 import com.novanex.novakey.data.models.KeyboardLanguage
 import com.novanex.novakey.data.models.KeyboardSettings
+import com.novanex.novakey.multilang.LanguageSelectorManager
 import com.novanex.novakey.themes.KeyboardThemeConfig
 import java.io.File
 import kotlin.math.roundToInt
@@ -426,18 +427,13 @@ private fun LiveStudioKeyboardPreview(
     theme: KeyboardThemeConfig,
     settings: KeyboardSettings
 ) {
-    val isMm = KeyboardLanguage.fromId(settings.activeLanguageId).isMyanmar
+    val isMm = LanguageSelectorManager.resolveIsMyanmar(settings.activeLanguageId)
     val row1 = if (isMm) listOf("ဆ", "တ", "န", "မ", "အ", "ပ", "က", "င", "သ", "စ") else listOf("q", "w", "e", "r", "t", "y", "u", "i", "o", "p")
     val row2 = if (isMm) listOf("◌ေ", "◌ျ", "◌ိ", "◌်", "◌့", "◌ြ", "◌ု", "◌ူ", "◌း") else listOf("a", "s", "d", "f", "g", "h", "j", "k", "l")
     val radius = settings.keyCornerRadiusDp.dp
     val spacing = settings.keySpacingDp.dp
     val keyH = (30f * settings.keyboardHeightScale).dp
-    val spaceLabel = when (settings.activeLanguageId) {
-        KeyboardLanguage.MYANMAR_STANDARD.id -> "◀  Unicode  ▶"
-        KeyboardLanguage.MYANMAR_PHONETIC.id -> "◀  Phonetic  ▶"
-        KeyboardLanguage.ENGLISH_US.id -> "◀  English  ▶"
-        else -> "◀  ${KeyboardLanguage.fromId(settings.activeLanguageId).shortBadge}  ▶"
-    }
+    val spaceLabel = LanguageSelectorManager.resolveSpacebarLabel(settings.activeLanguageId)
 
     Box(
         modifier = Modifier

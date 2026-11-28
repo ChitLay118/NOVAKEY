@@ -1,0 +1,32 @@
+{
+  "id": "tjl",
+  "canonicalReorder": true,
+  "preventDuplicateMarks": true,
+  "replacements": [
+    { "trigger": "\uAA7C\u103A", "replaceWith": "\u103A\uAA7C" },
+    { "trigger": "\u1087\u103A", "replaceWith": "\u103A\u1087" },
+    { "trigger": "\u1088\u103A", "replaceWith": "\u103A\u1088" }
+  ],
+  "combiningMarkRanks": {
+    "U+103B": 10,
+    "U+103C": 10,
+    "U+1082": 10,
+    "U+1084": 20,
+    "U+1031": 20,
+    "U+102D": 30,
+    "U+1035": 30,
+    "U+1085": 30,
+    "U+1086": 30,
+    "U+102F": 40,
+    "U+1030": 40,
+    "U+1083": 50,
+    "U+102C": 50,
+    "U+1036": 60,
+    "U+103A": 70,
+    "U+1087": 90,
+    "U+1088": 90,
+    "U+1089": 90,
+    "U+108A": 90,
+    "U+AA7C": 90
+  }
+}

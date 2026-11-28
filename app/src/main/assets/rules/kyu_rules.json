@@ -1,0 +1,31 @@
+{
+  "id": "kyu",
+  "canonicalReorder": true,
+  "preventDuplicateMarks": true,
+  "replacements": [
+    { "trigger": "\u1071\u1031", "replaceWith": "\u1031\u1071" },
+    { "trigger": "\u1072\u1031", "replaceWith": "\u1031\u1072" },
+    { "trigger": "\u1073\u1031", "replaceWith": "\u1031\u1073" },
+    { "trigger": "\u1074\u1031", "replaceWith": "\u1031\u1074" }
+  ],
+  "combiningMarkRanks": {
+    "U+103B": 10,
+    "U+103C": 10,
+    "U+103D": 10,
+    "U+103E": 10,
+    "U+1031": 20,
+    "U+102D": 30,
+    "U+102E": 30,
+    "U+1032": 30,
+    "U+102F": 40,
+    "U+1030": 40,
+    "U+102C": 50,
+    "U+1071": 60,
+    "U+1072": 60,
+    "U+1073": 60,
+    "U+1074": 60,
+    "U+103A": 70,
+    "U+1037": 80,
+    "U+1038": 90
+  }
+}

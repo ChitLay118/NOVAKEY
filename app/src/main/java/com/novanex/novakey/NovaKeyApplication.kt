@@ -6,6 +6,11 @@ import com.novanex.novakey.data.local.PreferencesRepository
 import com.novanex.novakey.emoji.EmojiManager
 import com.novanex.novakey.emotes.CustomEmoteManager
 import com.novanex.novakey.emotes.GifAndTranslateService
+import com.novanex.novakey.multilang.DynamicKeyboardBuilder
+import com.novanex.novakey.multilang.ExtendedFontManager
+import com.novanex.novakey.multilang.InputEngineRouter
+import com.novanex.novakey.multilang.LanguageSelectorManager
+import com.novanex.novakey.multilang.LayoutLoader
 import com.novanex.novakey.myanmar.MyanmarInputEngine
 import com.novanex.novakey.myanmar.MyanmarPhoneticEngine
 import com.novanex.novakey.themes.ThemeRepository
@@ -33,12 +38,18 @@ class NovaKeyApplication : Application() {
     val gifAndTranslateService by lazy { GifAndTranslateService(this, database.savedGifDao()) }
     val myanmarInputEngine by lazy { MyanmarInputEngine() }
     val myanmarPhoneticEngine by lazy { MyanmarPhoneticEngine() }
+    val layoutLoader by lazy { LayoutLoader(assets) }
+    val languageSelectorManager by lazy { LanguageSelectorManager(layoutLoader) }
+    val inputEngineRouter by lazy { InputEngineRouter(myanmarInputEngine, languageSelectorManager) }
+    val extendedFontManager by lazy { ExtendedFontManager(this) }
     val updateRepository by lazy { UpdateRepository(this) }
     val voiceModelPackageManager by lazy { ModelPackageManager(this) }
     val voiceTypingCoordinator by lazy { VoiceTypingCoordinator(this, voiceModelPackageManager) }
 
     override fun onCreate() {
         super.onCreate()
+        DynamicKeyboardBuilder.registry = languageSelectorManager
+        languageSelectorManager.ensureLoaded()
         clipboardHistoryManager.startListening()
         appScope.launch {
             customEmoteManager.ensureStarterStickersSeeded()

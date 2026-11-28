@@ -1,0 +1,46 @@
+{
+  "id": "rki",
+  "name": "Arakanese / Rakhine",
+  "topRightKeys": [
+    { "label": "ဏ", "commit": "ဏ", "shiftLabel": "ဩ", "shiftCommit": "ဩ", "hint": "ဪ", "longPress": ["ဪ", "ဩ", "ဏ"] },
+    { "label": "ရ", "commit": "ရ", "shiftLabel": "ဋ္ဌ", "shiftCommit": "ဋ္ဌ", "longPress": ["ဋ္ဌ", "ဌ"] },
+    { "label": "ဂ", "commit": "ဂ", "shiftLabel": "ဏ္ဍ", "shiftCommit": "ဏ္ဍ", "longPress": ["ဏ္ဍ", "ဠ"] },
+    { "label": "ဝ", "commit": "ဝ", "shiftLabel": "ဍ", "shiftCommit": "ဍ", "longPress": ["ဍ", "ဎ"] },
+    { "label": "ဟ", "commit": "ဟ", "shiftLabel": "ဥ", "shiftCommit": "ဥ", "longPress": ["ဥ", "ဦ"] }
+  ],
+  "rows": [
+    [
+      { "label": "ဆ", "commit": "ဆ", "shiftLabel": "ဈ", "shiftCommit": "ဈ", "hint": "ဈ", "longPress": ["ဈ", "၁"] },
+      { "label": "တ", "commit": "တ", "shiftLabel": "ဋ", "shiftCommit": "ဋ", "longPress": ["ဋ", "ဎ", "၂"] },
+      { "label": "န", "commit": "န", "shiftLabel": "က္က", "shiftCommit": "က္က", "longPress": ["က္က", "န္တ", "၃"] },
+      { "label": "မ", "commit": "မ", "shiftLabel": "၎င်း", "shiftCommit": "၎င်း", "longPress": ["၎င်း", "၄"] },
+      { "label": "အ", "commit": "အ", "shiftLabel": "ဤ", "shiftCommit": "ဤ", "longPress": ["ဤ", "ဣ", "ဥ", "ဦ", "ဧ", "၅"] },
+      { "label": "ပ", "commit": "ပ", "shiftLabel": "၌", "shiftCommit": "၌", "longPress": ["၌", "ပ္ပ", "၆"] },
+      { "label": "က", "commit": "က", "shiftLabel": "ဿ", "shiftCommit": "ဿ", "hint": "ဿ", "longPress": ["ဿ", "က္က", "၇"] },
+      { "label": "င", "commit": "င", "shiftLabel": "၍", "shiftCommit": "၍", "longPress": ["၍", "င်္", "၈"] },
+      { "label": "သ", "commit": "သ", "shiftLabel": "ဥ", "shiftCommit": "ဥ", "hint": "ဥ", "longPress": ["ဥ", "ဦ", "၉"] },
+      { "label": "စ", "commit": "စ", "shiftLabel": "ဧ", "shiftCommit": "ဧ", "longPress": ["ဧ", "ဇ", "ဉ", "၀"] }
+    ],
+    [
+      { "label": "\u25CC\u1031", "commit": "\u1031", "shiftLabel": "\u25CC\u1032", "shiftCommit": "\u1032", "hint": "\u25CC\u1032", "longPress": ["\u1032", "\u1031\u102C"] },
+      { "label": "\u25CC\u103B", "commit": "\u103B", "shiftLabel": "\u25CC\u103E", "shiftCommit": "\u103E", "hint": "\u25CC\u103E", "longPress": ["\u103E", "\u103B\u103D"] },
+      { "label": "\u25CC\u102D", "commit": "\u102D", "shiftLabel": "\u25CC\u102E", "shiftCommit": "\u102E", "hint": "\u25CC\u102E", "longPress": ["\u102E", "\u102D\u102F"] },
+      { "label": "\u25CC\u103A", "commit": "\u103A", "shiftLabel": "\u25CC\u1039", "shiftCommit": "\u1039", "hint": "\u25CC\u1039", "longPress": ["\u1039", "င်္"] },
+      { "label": "\u25CC\u102C", "commit": "\u102C", "shiftLabel": "\u25CC\u102B", "shiftCommit": "\u102B", "hint": "\u25CC\u102B", "longPress": ["\u102B", "\u102C\u103A"] },
+      { "label": "\u25CC\u103C", "commit": "\u103C", "shiftLabel": "\u25CC\u103D", "shiftCommit": "\u103D", "hint": "\u25CC\u103D", "longPress": ["\u103D", "\u103C\u103D"] },
+      { "label": "\u25CC\u102F", "commit": "\u102F", "shiftLabel": "\u25CC\u1030", "shiftCommit": "\u1030", "hint": "\u25CC\u1030", "longPress": ["\u1030", "\u1036"] },
+      { "label": "\u25CC\u1037", "commit": "\u1037", "shiftLabel": "\u25CC\u1036", "shiftCommit": "\u1036", "hint": "\u25CC\u1036", "longPress": ["\u1036", "\u1037"] },
+      { "label": "\u25CC\u1038", "commit": "\u1038", "shiftLabel": "\u25CC\u1032", "shiftCommit": "\u1032", "longPress": ["\u1038", "၊", "။"] }
+    ],
+    [
+      { "label": "ဖ", "commit": "ဖ", "shiftLabel": "ဇ", "shiftCommit": "ဇ", "longPress": ["ဇ", "ဈ"] },
+      { "label": "ထ", "commit": "ထ", "shiftLabel": "ဌ", "shiftCommit": "ဌ", "longPress": ["ဌ", "ဓ"] },
+      { "label": "ခ", "commit": "ခ", "shiftLabel": "ဃ", "shiftCommit": "ဃ", "longPress": ["ဃ", "ဂ"] },
+      { "label": "လ", "commit": "လ", "shiftLabel": "ဠ", "shiftCommit": "ဠ", "longPress": ["ဠ", "ည"] },
+      { "label": "ဘ", "commit": "ဘ", "shiftLabel": "ဗ", "shiftCommit": "ဗ", "longPress": ["ဗ", "ဒ"] },
+      { "label": "ည", "commit": "ည", "shiftLabel": "ဉ", "shiftCommit": "ဉ", "longPress": ["ဉ", "ဋ"] },
+      { "label": "ဒ", "commit": "ဒ", "shiftLabel": "ဓ", "shiftCommit": "ဓ", "longPress": ["ဓ", "ဍ"] },
+      { "label": "ယ", "commit": "ယ", "shiftLabel": "ရ", "shiftCommit": "ရ", "longPress": ["ရ", "၏"] }
+    ]
+  ]
+}

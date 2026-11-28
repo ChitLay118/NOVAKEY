@@ -1,0 +1,46 @@
+{
+  "id": "tdd",
+  "name": "Tai Nuea / Tai Mao",
+  "topRightKeys": [
+    { "label": "ꩠ", "commit": "ꩠ", "shiftLabel": "ꩡ", "shiftCommit": "ꩡ", "longPress": ["ꩡ", "ꩢ"] },
+    { "label": "ရ", "commit": "ရ", "shiftLabel": "ꩳ", "shiftCommit": "ꩳ", "longPress": ["ꩳ", "ꩮ"] },
+    { "label": "ၵ", "commit": "ၵ", "shiftLabel": "ꩠ", "shiftCommit": "ꩠ", "longPress": ["ꩠ", "ꩱ"] },
+    { "label": "ဝ", "commit": "ဝ", "shiftLabel": "ꩲ", "shiftCommit": "ꩲ", "longPress": ["ꩲ", "ꩭ"] },
+    { "label": "ႁ", "commit": "ႁ", "shiftLabel": "ꩭ", "shiftCommit": "ꩭ", "longPress": ["ꩭ", "ꩯ"] }
+  ],
+  "rows": [
+    [
+      { "label": "ၸ", "commit": "ၸ", "shiftLabel": "ꩡ", "shiftCommit": "ꩡ", "longPress": ["ꩡ", "\uD805\uDED0"] },
+      { "label": "တ", "commit": "တ", "shiftLabel": "ထ", "shiftCommit": "ထ", "longPress": ["ထ", "\uD805\uDED1"] },
+      { "label": "ၼ", "commit": "ၼ", "shiftLabel": "ꩫ", "shiftCommit": "ꩫ", "longPress": ["ꩫ", "\uD805\uDED2"] },
+      { "label": "မ", "commit": "မ", "shiftLabel": "ꩨ", "shiftCommit": "ꩨ", "longPress": ["ꩨ", "\uD805\uDED3"] },
+      { "label": "ဢ", "commit": "ဢ", "shiftLabel": "ꩶ", "shiftCommit": "ꩶ", "longPress": ["ꩶ", "\uD805\uDED4"] },
+      { "label": "ပ", "commit": "ပ", "shiftLabel": "ꩯ", "shiftCommit": "ꩯ", "longPress": ["ꩯ", "\uD805\uDED5"] },
+      { "label": "ၵ", "commit": "ၵ", "shiftLabel": "ꩠ", "shiftCommit": "ꩠ", "longPress": ["ꩠ", "\uD805\uDED6"] },
+      { "label": "င", "commit": "င", "shiftLabel": "ꩱ", "shiftCommit": "ꩱ", "longPress": ["ꩱ", "\uD805\uDED7"] },
+      { "label": "သ", "commit": "သ", "shiftLabel": "ꩬ", "shiftCommit": "ꩬ", "longPress": ["ꩬ", "\uD805\uDED8"] },
+      { "label": "ၺ", "commit": "ၺ", "shiftLabel": "ꩥ", "shiftCommit": "ꩥ", "longPress": ["ꩥ", "\uD805\uDED9"] }
+    ],
+    [
+      { "label": "\u25CC\u1031", "commit": "\u1031", "shiftLabel": "\u25CC\u1084", "shiftCommit": "\u1084", "hint": "\u25CC\u1084", "longPress": ["\u1084", "\u1031"] },
+      { "label": "\u25CC\u103B", "commit": "\u103B", "shiftLabel": "\u25CC\u1082", "shiftCommit": "\u1082", "longPress": ["\u1082", "\u103D"] },
+      { "label": "\u25CC\u102D", "commit": "\u102D", "shiftLabel": "\u25CC\u1035", "shiftCommit": "\u1035", "longPress": ["\u1035", "\u1085"] },
+      { "label": "\u25CC\u103A", "commit": "\u103A", "shiftLabel": "\u25CC\u1086", "shiftCommit": "\u1086", "longPress": ["\u1086", "\u1036"] },
+      { "label": "\u25CC\u1083", "commit": "\u1083", "shiftLabel": "\u25CC\u102C", "shiftCommit": "\u102C", "longPress": ["\u102C", "\u1083"] },
+      { "label": "\u25CC\u103C", "commit": "\u103C", "shiftLabel": "\u25CC\u1085", "shiftCommit": "\u1085", "longPress": ["\u1085", "\u103D"] },
+      { "label": "\u25CC\u102F", "commit": "\u102F", "shiftLabel": "\u25CC\u1030", "shiftCommit": "\u1030", "longPress": ["\u1030", "\u102F"] },
+      { "label": "\u25CC\u1087", "commit": "\u1087", "shiftLabel": "\u25CC\u1088", "shiftCommit": "\u1088", "longPress": ["\u1088", "\u1089", "\u108A"] },
+      { "label": "\u25CC\uAA7B", "commit": "\uAA7B", "shiftLabel": "\u25CC\u108A", "shiftCommit": "\u108A", "longPress": ["\u108A", "၊", "။"] }
+    ],
+    [
+      { "label": "ၽ", "commit": "ၽ", "shiftLabel": "ꩯ", "shiftCommit": "ꩯ", "longPress": ["ꩯ", "ꩮ"] },
+      { "label": "ထ", "commit": "ထ", "shiftLabel": "ꩪ", "shiftCommit": "ꩪ", "longPress": ["ꩪ", "ꩩ"] },
+      { "label": "ၶ", "commit": "ၶ", "shiftLabel": "ꩱ", "shiftCommit": "ꩱ", "longPress": ["ꩱ", "ꩠ"] },
+      { "label": "လ", "commit": "လ", "shiftLabel": "ꩮ", "shiftCommit": "ꩮ", "longPress": ["ꩮ", "ꩳ"] },
+      { "label": "ဝ", "commit": "ဝ", "shiftLabel": "ꩭ", "shiftCommit": "ꩭ", "longPress": ["ꩭ", "ꩲ"] },
+      { "label": "ယ", "commit": "ယ", "shiftLabel": "ꩥ", "shiftCommit": "ꩥ", "longPress": ["ꩥ", "ꩳ"] },
+      { "label": "ႁ", "commit": "ႁ", "shiftLabel": "ꩭ", "shiftCommit": "ꩭ", "longPress": ["ꩭ", "ꩰ"] },
+      { "label": "\uD805\uDED0", "commit": "\uD805\uDED0", "shiftLabel": "\uD805\uDED1", "shiftCommit": "\uD805\uDED1", "longPress": ["\uD805\uDED0", "\uD805\uDED1", "\uD805\uDED2", "\uD805\uDED3", "\uD805\uDED4", "\uD805\uDED5", "\uD805\uDED6", "\uD805\uDED7", "\uD805\uDED8", "\uD805\uDED9"] }
+    ]
+  ]
+}

@@ -10,6 +10,7 @@ import com.novanex.novakey.data.local.CustomEmoteEntity
 import com.novanex.novakey.data.local.PersonalWordEntity
 import com.novanex.novakey.data.models.KeyboardLanguage
 import com.novanex.novakey.data.models.KeyboardSettings
+import com.novanex.novakey.multilang.LanguageProfile
 import com.novanex.novakey.themes.BuiltInThemes
 import com.novanex.novakey.themes.KeyboardThemeConfig
 import com.novanex.novakey.update.ApkDownloadState
@@ -282,6 +283,9 @@ class NovaKeyViewModel(application: Application) : AndroidViewModel(application)
             s.copy(activeLanguageId = langId, enabledLanguageIds = list)
         }
     }
+
+    fun getAllAvailableLanguages(): List<LanguageProfile> =
+        app.languageSelectorManager.getAllLanguages()
 
     fun moveToolbarItem(itemId: String, delta: Int) {
         updateSettings { s ->

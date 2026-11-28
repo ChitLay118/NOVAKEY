@@ -90,6 +90,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -148,6 +149,11 @@ fun NovaKeyKeyboardRoot(
     }
     val numberStripKeys = remember(state.activeLanguageId) {
         KeyboardLayoutManager.getNumberStripKeys(state.activeLanguageId)
+    }
+    val keyboardFontFamily = remember(state.activeLanguageId) {
+        app.extendedFontManager.fontFamilyFor(
+            app.languageSelectorManager.findProfile(state.activeLanguageId)
+        )
     }
 
     val rgbBorderColor = if (theme.isRgbAnimated) {
@@ -307,7 +313,7 @@ fun NovaKeyKeyboardRoot(
                                     Text(
                                         text = numKey.label,
                                         color = theme.keyText().copy(alpha = 0.94f),
-                                        fontFamily = MyanmarKeyboardFontFamily,
+                                        fontFamily = keyboardFontFamily,
                                         fontSize = 15.sp,
                                         fontWeight = FontWeight.Medium
                                     )
@@ -340,7 +346,8 @@ fun NovaKeyKeyboardRoot(
                                         borderColor = rgbBorderColor,
                                         keyHeight = effectiveRowHeight,
                                         modifier = Modifier.weight(key.weight),
-                                        controller = controller
+                                        controller = controller,
+                                        fontFamily = keyboardFontFamily
                                     )
                                 }
                                 if (centerNineKeyRow) {
@@ -716,7 +723,8 @@ private fun KeyboardKeyView(
     borderColor: Color,
     keyHeight: Dp,
     modifier: Modifier = Modifier,
-    controller: KeyboardController
+    controller: KeyboardController,
+    fontFamily: FontFamily = MyanmarKeyboardFontFamily
 ) {
     // Empty blank slot (used in Numpad Row 1 right cell)
     if (key.role == KeyRole.SPACER) {
@@ -949,7 +957,7 @@ private fun KeyboardKeyView(
                     Text(
                         text = displayLabel,
                         color = theme.keyText().copy(alpha = 0.92f),
-                        fontFamily = MyanmarKeyboardFontFamily,
+                        fontFamily = fontFamily,
                         fontSize = if (key.role == KeyRole.SWITCH_ALPHA) 15.sp else 13.sp,
                         fontWeight = if (key.role == KeyRole.SWITCH_ALPHA) FontWeight.SemiBold else FontWeight.Medium,
                         maxLines = 1,
@@ -971,7 +979,7 @@ private fun KeyboardKeyView(
                     Text(
                         text = displayLabel,
                         color = textColor,
-                        fontFamily = MyanmarKeyboardFontFamily,
+                        fontFamily = fontFamily,
                         fontSize = when {
                             isCompactSymLabel -> 13.sp
                             isNumpadChar -> (settings.keyFontSizeSp + 3f).sp
@@ -984,7 +992,7 @@ private fun KeyboardKeyView(
                         Text(
                             text = displayHint,
                             color = theme.specialKeyText().copy(alpha = 0.68f),
-                            fontFamily = MyanmarKeyboardFontFamily,
+                            fontFamily = fontFamily,
                             fontSize = 9.sp,
                             maxLines = 1,
                             modifier = Modifier
@@ -1014,7 +1022,7 @@ private fun KeyboardKeyView(
                         Text(
                             text = displayLabel,
                             color = theme.popupText(),
-                            fontFamily = MyanmarKeyboardFontFamily,
+                            fontFamily = fontFamily,
                             fontSize = 22.sp,
                             fontWeight = FontWeight.Bold
                         )
@@ -1041,11 +1049,15 @@ private fun KeyboardKeyView(
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         key.longPressOptions.forEach { option ->
-                            val optionDisplay = if (option.length == 1 && option[0].code in 0x102B..0x103F) {
-                                "\u25CC$option"
-                            } else {
-                                option
-                            }
+                            val cp = if (option.isNotEmpty()) option.codePointAt(0) else 0
+                            val isCombiningOption = option.length == 1 && (
+                                cp in 0x102B..0x103F ||
+                                    cp in 0x105E..0x1064 ||
+                                    cp in 0x1071..0x1074 ||
+                                    cp in 0x1082..0x108D ||
+                                    cp == 0xAA7B || cp == 0xAA7C || cp == 0xA9E5
+                                )
+                            val optionDisplay = if (isCombiningOption) "\u25CC$option" else option
                             Box(
                                 modifier = Modifier
                                     .size(36.dp)
@@ -1060,7 +1072,7 @@ private fun KeyboardKeyView(
                                 Text(
                                     text = optionDisplay,
                                     color = theme.keyText(),
-                                    fontFamily = MyanmarKeyboardFontFamily,
+                                    fontFamily = fontFamily,
                                     fontSize = 16.sp
                                 )
                             }

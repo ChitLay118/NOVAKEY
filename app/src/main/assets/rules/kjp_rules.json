@@ -1,0 +1,33 @@
+{
+  "id": "kjp",
+  "canonicalReorder": true,
+  "preventDuplicateMarks": true,
+  "replacements": [
+    { "trigger": "\u1067\u1031", "replaceWith": "\u1031\u1067" },
+    { "trigger": "\u1068\u1031", "replaceWith": "\u1031\u1068" },
+    { "trigger": "\u1069\u1031", "replaceWith": "\u1031\u1069" },
+    { "trigger": "\u106A\u1031", "replaceWith": "\u1031\u106A" },
+    { "trigger": "\u106B\u1031", "replaceWith": "\u1031\u106B" },
+    { "trigger": "\uA9E5\u1031", "replaceWith": "\u1031\uA9E5" }
+  ],
+  "combiningMarkRanks": {
+    "U+103B": 10,
+    "U+103C": 10,
+    "U+103D": 10,
+    "U+1060": 10,
+    "U+1031": 20,
+    "U+102D": 30,
+    "U+1032": 30,
+    "U+102F": 40,
+    "U+1030": 40,
+    "U+102C": 50,
+    "U+1036": 60,
+    "U+103A": 70,
+    "U+A9E5": 85,
+    "U+1067": 90,
+    "U+1068": 90,
+    "U+1069": 90,
+    "U+106A": 90,
+    "U+106B": 90
+  }
+}

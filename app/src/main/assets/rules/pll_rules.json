@@ -1,0 +1,31 @@
+{
+  "id": "pll",
+  "canonicalReorder": true,
+  "preventDuplicateMarks": true,
+  "replacements": [
+    { "trigger": "\uAA7D\u103A", "replaceWith": "\u103A\uAA7D" },
+    { "trigger": "\u108F\u103A", "replaceWith": "\u103A\u108F" }
+  ],
+  "combiningMarkRanks": {
+    "U+103B": 10,
+    "U+103C": 10,
+    "U+103D": 10,
+    "U+103E": 10,
+    "U+1031": 20,
+    "U+102D": 30,
+    "U+102E": 30,
+    "U+1032": 30,
+    "U+102F": 40,
+    "U+1030": 40,
+    "U+102B": 50,
+    "U+102C": 50,
+    "U+1036": 60,
+    "U+103A": 70,
+    "U+1037": 80,
+    "U+108B": 90,
+    "U+108C": 90,
+    "U+108D": 90,
+    "U+108F": 90,
+    "U+AA7D": 90
+  }
+}

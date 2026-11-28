@@ -1,0 +1,27 @@
+{
+  "id": "aio",
+  "canonicalReorder": true,
+  "preventDuplicateMarks": true,
+  "replacements": [
+    { "trigger": "\u109D\u103A", "replaceWith": "\u103A\u109D" },
+    { "trigger": "\u109A\u103A", "replaceWith": "\u103A\u109A" }
+  ],
+  "combiningMarkRanks": {
+    "U+103B": 10,
+    "U+103C": 10,
+    "U+1082": 10,
+    "U+1084": 20,
+    "U+1031": 20,
+    "U+102D": 30,
+    "U+1085": 30,
+    "U+109D": 35,
+    "U+102F": 40,
+    "U+1030": 40,
+    "U+1083": 50,
+    "U+102C": 50,
+    "U+1036": 60,
+    "U+103A": 70,
+    "U+109A": 90,
+    "U+109B": 90
+  }
+}
