@@ -19,8 +19,11 @@ android {
     versionCode = 2
     versionName = "2.0"
 
-    ndk {
-      abiFilters += listOf("armeabi-v7a", "arm64-v8a")
+    val enableAbiSplits = gradle.startParameter.taskNames.any { it.contains("Release", ignoreCase = true) }
+    if (!enableAbiSplits) {
+      ndk {
+        abiFilters += listOf("armeabi-v7a", "arm64-v8a")
+      }
     }
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -79,6 +82,14 @@ android {
   packaging {
     jniLibs {
       useLegacyPackaging = true
+    }
+  }
+  splits {
+    abi {
+      isEnable = gradle.startParameter.taskNames.any { it.contains("Release", ignoreCase = true) }
+      reset()
+      include("arm64-v8a", "armeabi-v7a")
+      isUniversalApk = true
     }
   }
   dependenciesInfo {
