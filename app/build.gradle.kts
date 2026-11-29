@@ -12,15 +12,18 @@ android {
   namespace = "com.novanex.novakey"
   compileSdk { version = release(36) { minorApiLevel = 1 } }
 
+  val isApkRelease = gradle.startParameter.taskNames.any {
+    it.contains("assembleRelease", ignoreCase = true)
+  }
+
   defaultConfig {
     applicationId = "com.novanex.novakey"
     minSdk = 24
     targetSdk = 36
-    versionCode = 2
-    versionName = "2.0"
+    versionCode = project.findProperty("versionCode")?.toString()?.toIntOrNull() ?: 2
+    versionName = project.findProperty("versionName")?.toString() ?: "2.0"
 
-    val enableAbiSplits = gradle.startParameter.taskNames.any { it.contains("Release", ignoreCase = true) }
-    if (!enableAbiSplits) {
+    if (!isApkRelease) {
       ndk {
         abiFilters += listOf("armeabi-v7a", "arm64-v8a")
       }
@@ -86,7 +89,7 @@ android {
   }
   splits {
     abi {
-      isEnable = gradle.startParameter.taskNames.any { it.contains("Release", ignoreCase = true) }
+      isEnable = isApkRelease
       reset()
       include("arm64-v8a", "armeabi-v7a")
       isUniversalApk = true
