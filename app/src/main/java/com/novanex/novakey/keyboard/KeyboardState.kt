@@ -64,13 +64,18 @@ data class KeySpec(
     val targetPanel: KeyboardPanel? = null
 )
 
+enum class TopStripMode {
+    QUICK_SYMBOLS,
+    FEATURES,
+    NUMBERS
+}
+
 data class KeyboardState(
     val activeLanguageId: String = "my_standard",
     val layer: KeyboardLayer = KeyboardLayer.ALPHA,
     val shiftState: ShiftState = ShiftState.OFF,
     val activePanel: KeyboardPanel = KeyboardPanel.KEYS,
-    val isFeatureBarVisible: Boolean = false,
-    val isNumberRowVisible: Boolean = false,
+    val topStripMode: TopStripMode = TopStripMode.QUICK_SYMBOLS,
     val composingPhonetic: String = "",
     val candidates: List<String> = emptyList(),
     val isPasswordField: Boolean = false,

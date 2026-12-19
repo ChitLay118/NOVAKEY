@@ -919,7 +919,7 @@ private fun MoreToolsPanel(
                 controller.switchToNumpad()
             }
             ToolActionTile(
-                label = if (state.isNumberRowVisible) "Num Row: ON" else "Num Row: OFF",
+                label = if (state.topStripMode == TopStripMode.NUMBERS) "Num Row: ON" else "Num Row: OFF",
                 theme = theme,
                 modifier = Modifier.weight(1f)
             ) {

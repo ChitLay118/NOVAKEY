@@ -16,6 +16,7 @@ import com.novanex.novakey.keyboard.KeyboardLayer
 import com.novanex.novakey.keyboard.KeyboardLayoutManager
 import com.novanex.novakey.keyboard.KeyboardPanel
 import com.novanex.novakey.keyboard.ShiftState
+import com.novanex.novakey.keyboard.TopStripMode
 import com.novanex.novakey.themes.BuiltInThemes
 import com.novanex.novakey.themes.KeyboardThemeConfig
 import com.novanex.novakey.typing.CalcResult
@@ -133,19 +134,22 @@ class ExampleRobolectricTest {
         controller.updateSettings(settings)
         controller.onStartInput(editorInfo)
 
-        // Feature bar & Number row start hidden until tapped
-        assertFalse(controller.state.value.isFeatureBarVisible)
-        assertFalse(controller.state.value.isNumberRowVisible)
+        // Top strip starts on QUICK_SYMBOLS and switches atomically between FEATURES and NUMBERS
+        assertEquals(TopStripMode.QUICK_SYMBOLS, controller.state.value.topStripMode)
 
         controller.toggleFeatureBar()
-        assertTrue(controller.state.value.isFeatureBarVisible)
+        assertEquals(TopStripMode.FEATURES, controller.state.value.topStripMode)
+        controller.toggleNumberRow()
+        assertEquals(TopStripMode.NUMBERS, controller.state.value.topStripMode)
         controller.toggleFeatureBar()
-        assertFalse(controller.state.value.isFeatureBarVisible)
+        assertEquals(TopStripMode.FEATURES, controller.state.value.topStripMode)
+        controller.toggleFeatureBar()
+        assertEquals(TopStripMode.QUICK_SYMBOLS, controller.state.value.topStripMode)
 
         controller.toggleNumberRow()
-        assertTrue(controller.state.value.isNumberRowVisible)
+        assertEquals(TopStripMode.NUMBERS, controller.state.value.topStripMode)
         controller.toggleNumberRow()
-        assertFalse(controller.state.value.isNumberRowVisible)
+        assertEquals(TopStripMode.QUICK_SYMBOLS, controller.state.value.topStripMode)
 
         // Calculator panel toggle and result insertion
         controller.togglePanel(KeyboardPanel.CALCULATOR)

@@ -1,5 +1,6 @@
 package com.novanex.novakey.keyboard
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColor
 import androidx.compose.animation.core.LinearEasing
@@ -11,6 +12,7 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -243,13 +245,15 @@ fun NovaKeyKeyboardRoot(
                     .fillMaxWidth(widthFraction)
                     .align(align)
             ) {
-                // Compact Top Bar (NOVAKEY Logo + Suggestions + 123 Toggle + Features Toggle)
-                // + Collapsible Feature Row (hidden until tapped)
+                // Fixed-height Top Strip (Quick Symbols / Feature Bar / Number Row)
+                // Single atomic TopStripMode prevents any height change or 1-frame jump.
                 KeyboardHeaderBar(
                     state = state,
                     settings = settings,
                     theme = theme,
                     maxAvailableWidth = availableWidth,
+                    numberStripKeys = numberStripKeys,
+                    keyboardFontFamily = keyboardFontFamily,
                     controller = controller,
                     hasUpdateAvailable = hasUpdateAvailable,
                     voiceUiState = voiceUiState
@@ -285,42 +289,6 @@ fun NovaKeyKeyboardRoot(
                     )
                 } else if (state.activePanel == KeyboardPanel.KEYS) {
                     val keySpacing = settings.keySpacingDp.dp
-
-                    // Collapsible top number strip (hidden by default; opens when 123 toggle is tapped)
-                    AnimatedVisibility(
-                        visible = state.isNumberRowVisible && state.layer == KeyboardLayer.ALPHA,
-                        enter = expandVertically() + fadeIn(),
-                        exit = shrinkVertically() + fadeOut()
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 4.dp, vertical = 2.dp)
-                                .testTag("collapsible_number_row"),
-                            horizontalArrangement = Arrangement.spacedBy(keySpacing)
-                        ) {
-                            numberStripKeys.forEach { numKey ->
-                                Box(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .height(30.dp)
-                                        .clip(RoundedCornerShape(6.dp))
-                                        .background(theme.specialKeyBg().copy(alpha = 0.55f))
-                                        .clickable { controller.onKeyTap(numKey) }
-                                        .testTag("key_${numKey.id}"),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        text = numKey.label,
-                                        color = theme.keyText().copy(alpha = 0.94f),
-                                        fontFamily = keyboardFontFamily,
-                                        fontSize = 15.sp,
-                                        fontWeight = FontWeight.Medium
-                                    )
-                                }
-                            }
-                        }
-                    }
 
                     Column(
                         modifier = Modifier
@@ -378,325 +346,463 @@ fun NovaKeyKeyboardRoot(
     }
 }
 
+private val TopStripHeight = 38.dp
+
 @Composable
 private fun KeyboardHeaderBar(
     state: KeyboardState,
     settings: KeyboardSettings,
     theme: KeyboardThemeConfig,
     maxAvailableWidth: Dp,
+    numberStripKeys: List<KeySpec>,
+    keyboardFontFamily: FontFamily,
     controller: KeyboardController,
     hasUpdateAvailable: Boolean = false,
     voiceUiState: VoiceUiState = VoiceUiState.Idle
 ) {
     val isMmStandard = state.activeLanguageId == KeyboardLanguage.MYANMAR_STANDARD.id
+    val effectiveMode = if (state.topStripMode == TopStripMode.NUMBERS && state.layer != KeyboardLayer.ALPHA) {
+        TopStripMode.QUICK_SYMBOLS
+    } else {
+        state.topStripMode
+    }
+
+    // Single fixed-height container matching the tallest strip (38.dp) so IME height never changes.
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(TopStripHeight)
+            .background(theme.toolbarBg().copy(alpha = 0.94f))
+            .testTag("top_strip_container"),
+        contentAlignment = Alignment.Center
+    ) {
+        AnimatedContent(
+            targetState = effectiveMode,
+            transitionSpec = {
+                (fadeIn(tween(80)) togetherWith fadeOut(tween(60))) using null
+            },
+            label = "top_strip_mode"
+        ) { mode ->
+            when (mode) {
+                TopStripMode.QUICK_SYMBOLS -> QuickSymbolsStripRow(
+                    state = state,
+                    theme = theme,
+                    isMmStandard = isMmStandard,
+                    hasUpdateAvailable = hasUpdateAvailable,
+                    voiceUiState = voiceUiState,
+                    controller = controller
+                )
+                TopStripMode.FEATURES -> FeatureBarStripRow(
+                    state = state,
+                    settings = settings,
+                    theme = theme,
+                    maxAvailableWidth = maxAvailableWidth,
+                    controller = controller
+                )
+                TopStripMode.NUMBERS -> NumberStripRow(
+                    numberStripKeys = numberStripKeys,
+                    settings = settings,
+                    theme = theme,
+                    isMmStandard = isMmStandard,
+                    keyboardFontFamily = keyboardFontFamily,
+                    controller = controller
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun QuickSymbolsStripRow(
+    state: KeyboardState,
+    theme: KeyboardThemeConfig,
+    isMmStandard: Boolean,
+    hasUpdateAvailable: Boolean,
+    voiceUiState: VoiceUiState,
+    controller: KeyboardController
+) {
     val showCandidates = !state.isPasswordField &&
         (state.composingPhonetic.isNotEmpty() || state.candidates.isNotEmpty())
 
-    Column(
+    // Always-visible sleek compact bar:
+    // [ NOVAKEY App Icon ] [ NOVAKEY / Suggestions ] [ Update? ] [ Telegram Channel ]   [ Mic ] [ 123 ] [ Features ]
+    Row(
         modifier = Modifier
-            .fillMaxWidth()
-            .background(theme.toolbarBg().copy(alpha = 0.94f))
+            .fillMaxSize()
+            .padding(horizontal = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp)
     ) {
-        // Always-visible sleek compact bar:
-        // [ NOVAKEY App Icon ] [ NOVAKEY / Suggestions ] [ Update? ] [ Telegram Channel ]   [ 123 ] [ Features ]
-        Row(
+        // 1. NOVAKEY App Icon (opens NOVAKEY Companion App / Settings)
+        Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .height(38.dp)
-                .padding(horizontal = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                .size(32.dp)
+                .clip(CircleShape)
+                .border(1.dp, theme.accent().copy(alpha = 0.55f), CircleShape)
+                .clickable { controller.openAppSettings() }
+                .testTag("header_novakey_icon"),
+            contentAlignment = Alignment.Center
         ) {
-            // 1. NOVAKEY App Icon (opens NOVAKEY Companion App / Settings)
-            Box(
-                modifier = Modifier
-                    .size(32.dp)
-                    .clip(CircleShape)
-                    .border(1.dp, theme.accent().copy(alpha = 0.55f), CircleShape)
-                    .clickable { controller.openAppSettings() }
-                    .testTag("header_novakey_icon"),
-                contentAlignment = Alignment.Center
-            ) {
-                Image(
-                    painter = painterResource(id = R.drawable.ic_novakey_logo_1794809492287),
-                    contentDescription = "NOVAKEY",
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.size(28.dp).clip(CircleShape)
-                )
-            }
+            Image(
+                painter = painterResource(id = R.drawable.ic_novakey_logo_1794809492287),
+                contentDescription = "NOVAKEY",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.size(28.dp).clip(CircleShape)
+            )
+        }
 
-            // 2. Live Phonetic / Suggestions, Private Mode, or NOVAKEY text
-            when {
-                showCandidates -> {
-                    Box(
-                        modifier = Modifier.weight(1f),
-                        contentAlignment = Alignment.CenterStart
+        // 2. Live Phonetic / Suggestions, Private Mode, or NOVAKEY text
+        when {
+            showCandidates -> {
+                Box(
+                    modifier = Modifier.weight(1f),
+                    contentAlignment = Alignment.CenterStart
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
+                        if (state.composingPhonetic.isNotEmpty()) {
+                            Surface(
+                                color = theme.accent().copy(alpha = 0.22f),
+                                shape = RoundedCornerShape(6.dp),
+                                modifier = Modifier
+                                    .padding(end = 6.dp)
+                                    .clickable { controller.clearPhoneticBuffer() }
+                            ) {
+                                Text(
+                                    text = state.composingPhonetic,
+                                    color = theme.accent(),
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
+                                )
+                            }
+                        }
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .weight(1f)
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            if (state.composingPhonetic.isNotEmpty()) {
+                            state.candidates.forEachIndexed { idx, word ->
                                 Surface(
-                                    color = theme.accent().copy(alpha = 0.22f),
-                                    shape = RoundedCornerShape(6.dp),
-                                    modifier = Modifier
-                                        .padding(end = 6.dp)
-                                        .clickable { controller.clearPhoneticBuffer() }
+                                    color = if (idx == 0 && state.composingPhonetic.isNotEmpty()) {
+                                        theme.accent().copy(alpha = 0.18f)
+                                    } else {
+                                        Color.Transparent
+                                    },
+                                    shape = RoundedCornerShape(8.dp),
+                                    modifier = Modifier.clickable { controller.selectCandidate(word) }
                                 ) {
                                     Text(
-                                        text = state.composingPhonetic,
-                                        color = theme.accent(),
-                                        fontSize = 12.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
+                                        text = word,
+                                        color = theme.keyText(),
+                                        fontFamily = MyanmarKeyboardFontFamily,
+                                        fontSize = 14.sp,
+                                        fontWeight = if (idx == 0) FontWeight.SemiBold else FontWeight.Normal,
+                                        maxLines = 1,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                                     )
-                                }
-                            }
-                            Row(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .horizontalScroll(rememberScrollState()),
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                state.candidates.forEachIndexed { idx, word ->
-                                    Surface(
-                                        color = if (idx == 0 && state.composingPhonetic.isNotEmpty()) {
-                                            theme.accent().copy(alpha = 0.18f)
-                                        } else {
-                                            Color.Transparent
-                                        },
-                                        shape = RoundedCornerShape(8.dp),
-                                        modifier = Modifier.clickable { controller.selectCandidate(word) }
-                                    ) {
-                                        Text(
-                                            text = word,
-                                            color = theme.keyText(),
-                                            fontFamily = MyanmarKeyboardFontFamily,
-                                            fontSize = 14.sp,
-                                            fontWeight = if (idx == 0) FontWeight.SemiBold else FontWeight.Normal,
-                                            maxLines = 1,
-                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
-                                        )
-                                    }
                                 }
                             }
                         }
                     }
                 }
-                state.isPasswordField -> {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.Lock, "Private input", tint = theme.accent(), modifier = Modifier.size(13.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text("Private Mode", color = theme.specialKeyText(), fontSize = 11.sp, maxLines = 1)
-                    }
-                }
-                else -> {
-                    Text(
-                        text = "NOVAKEY",
-                        color = theme.specialKeyText().copy(alpha = 0.55f),
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        letterSpacing = 1.sp,
-                        maxLines = 1
-                    )
+            }
+            state.isPasswordField -> {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Default.Lock, "Private input", tint = theme.accent(), modifier = Modifier.size(13.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text("Private Mode", color = theme.specialKeyText(), fontSize = 11.sp, maxLines = 1)
                 }
             }
-
-            // 3. Update indicator (shown beside NOVAKEY text when an update is available)
-            if (hasUpdateAvailable) {
-                Surface(
-                    color = Color(0xFF22D3EE),
-                    contentColor = Color(0xFF002026),
-                    shape = RoundedCornerShape(999.dp),
-                    modifier = Modifier
-                        .height(26.dp)
-                        .clip(RoundedCornerShape(999.dp))
-                        .clickable { controller.openAppUpdate() }
-                        .testTag("header_update_badge")
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 7.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(3.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.SystemUpdate,
-                            contentDescription = "Update available",
-                            modifier = Modifier.size(13.dp)
-                        )
-                        Text(
-                            text = "UPDATE",
-                            fontSize = 9.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            letterSpacing = 0.4.sp,
-                            maxLines = 1
-                        )
-                    }
-                }
-            }
-
-            // 4. Always-visible Telegram Channel icon right after NOVAKEY / Update, before 123 & Features
-            Box(
-                modifier = Modifier
-                    .size(28.dp)
-                    .clip(CircleShape)
-                    .background(Color(0xFF0088CC).copy(alpha = 0.20f))
-                    .border(0.8.dp, Color(0xFF29B6F6).copy(alpha = 0.6f), CircleShape)
-                    .clickable { controller.openTelegramChannel() }
-                    .testTag("header_telegram_channel"),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    painter = painterResource(id = R.drawable.ic_telegram),
-                    contentDescription = "NOVAKEY Telegram Channel",
-                    tint = Color(0xFF29B6F6),
-                    modifier = Modifier.size(16.dp)
-                )
-            }
-
-            if (!showCandidates) {
-                Spacer(Modifier.weight(1f))
-            }
-
-            // 5. Offline Voice Typing Mic Toggle (Nara SAR)
-            val micActive = voiceUiState is VoiceUiState.Listening || voiceUiState is VoiceUiState.Transcribing
-            Box(
-                modifier = Modifier
-                    .size(28.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(
-                        if (micActive) theme.accent().copy(alpha = 0.24f) else theme.specialKeyBg()
-                    )
-                    .border(
-                        width = 0.8.dp,
-                        color = if (micActive) theme.accent() else theme.border(),
-                        shape = RoundedCornerShape(8.dp)
-                    )
-                    .clickable { controller.triggerVoiceMic() }
-                    .testTag("header_voice_mic_btn"),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Mic,
-                    contentDescription = "Offline Voice Typing",
-                    tint = if (micActive) theme.accent() else theme.toolbarIcon(),
-                    modifier = Modifier.size(16.dp)
-                )
-            }
-
-            // 6. Dedicated Number Row Toggle Button (Number Row hidden until tapped)
-            val numActive = state.isNumberRowVisible
-            Box(
-                modifier = Modifier
-                    .height(28.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(
-                        if (numActive) theme.accent().copy(alpha = 0.24f) else theme.specialKeyBg()
-                    )
-                    .border(
-                        width = 0.8.dp,
-                        color = if (numActive) theme.accent() else theme.border(),
-                        shape = RoundedCornerShape(8.dp)
-                    )
-                    .clickable { controller.toggleNumberRow() }
-                    .padding(horizontal = 8.dp)
-                    .testTag("header_toggle_number_row"),
-                contentAlignment = Alignment.Center
-            ) {
+            else -> {
                 Text(
-                    text = if (isMmStandard) "၁၂၃" else "123",
-                    color = if (numActive) theme.accent() else theme.toolbarIcon(),
-                    fontFamily = MyanmarKeyboardFontFamily,
+                    text = "NOVAKEY",
+                    color = theme.specialKeyText().copy(alpha = 0.55f),
                     fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = 1.sp,
                     maxLines = 1
-                )
-            }
-
-            // 4. Dedicated Feature Row Toggle Button (Feature Row hidden until tapped)
-            val featureActive = state.isFeatureBarVisible || state.activePanel != KeyboardPanel.KEYS
-            Box(
-                modifier = Modifier
-                    .size(width = 34.dp, height = 28.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(
-                        if (featureActive) theme.accent().copy(alpha = 0.24f) else theme.specialKeyBg()
-                    )
-                    .border(
-                        width = 0.8.dp,
-                        color = if (featureActive) theme.accent() else theme.border(),
-                        shape = RoundedCornerShape(8.dp)
-                    )
-                    .clickable { controller.toggleFeatureBar() }
-                    .testTag("header_toggle_feature_row"),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = if (state.isFeatureBarVisible) Icons.Default.KeyboardArrowUp else Icons.Default.Widgets,
-                    contentDescription = "Toggle Features Bar",
-                    tint = if (featureActive) theme.accent() else theme.toolbarIcon(),
-                    modifier = Modifier.size(17.dp)
                 )
             }
         }
 
-        // Collapsible Feature Row (hidden by default; expands smoothly when Feature toggle is tapped)
-        AnimatedVisibility(
-            visible = state.isFeatureBarVisible,
-            enter = expandVertically() + fadeIn(),
-            exit = shrinkVertically() + fadeOut()
-        ) {
-            val maxVisible = if (maxAvailableWidth < 340.dp) 7 else 9
-            val visibleItems = settings.toolbarOrder.take(maxVisible)
-            Row(
+        // 3. Update indicator (shown beside NOVAKEY text when an update is available)
+        if (hasUpdateAvailable) {
+            Surface(
+                color = Color(0xFF22D3EE),
+                contentColor = Color(0xFF002026),
+                shape = RoundedCornerShape(999.dp),
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .height(38.dp)
-                    .padding(horizontal = 4.dp)
-                    .testTag("collapsible_feature_row"),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically
+                    .height(26.dp)
+                    .clip(RoundedCornerShape(999.dp))
+                    .clickable { controller.openAppUpdate() }
+                    .testTag("header_update_badge")
             ) {
-                visibleItems.forEach { itemId ->
-                    val item = ToolbarItem.entries.firstOrNull { it.id == itemId } ?: return@forEach
-                    val targetPanel = when (item) {
-                        ToolbarItem.EMOJI -> KeyboardPanel.EMOJI
-                        ToolbarItem.CALCULATOR -> KeyboardPanel.CALCULATOR
-                        ToolbarItem.GIF -> KeyboardPanel.GIFS
-                        ToolbarItem.STICKERS -> KeyboardPanel.STICKERS
-                        ToolbarItem.EMOTES -> KeyboardPanel.EMOTES
-                        ToolbarItem.CLIPBOARD -> KeyboardPanel.CLIPBOARD
-                        ToolbarItem.THEMES -> KeyboardPanel.THEMES
-                        ToolbarItem.MORE -> KeyboardPanel.MORE_TOOLS
-                        ToolbarItem.SETTINGS -> null
-                    }
-                    val active = targetPanel != null && state.activePanel == targetPanel
-                    Box(
-                        modifier = Modifier
-                            .size(34.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(if (active) theme.accent().copy(alpha = 0.22f) else Color.Transparent)
-                            .clickable {
-                                if (item == ToolbarItem.SETTINGS) {
-                                    controller.openAppSettings()
-                                } else if (targetPanel != null) {
-                                    controller.togglePanel(targetPanel)
-                                }
-                            }
-                            .testTag("feature_item_${item.id}"),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = toolbarIcon(item),
-                            contentDescription = item.label,
-                            tint = if (active) theme.accent() else theme.toolbarIcon(),
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
+                Row(
+                    modifier = Modifier.padding(horizontal = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(3.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.SystemUpdate,
+                        contentDescription = "Update available",
+                        modifier = Modifier.size(13.dp)
+                    )
+                    Text(
+                        text = "UPDATE",
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        letterSpacing = 0.4.sp,
+                        maxLines = 1
+                    )
                 }
             }
+        }
+
+        // 4. Always-visible Telegram Channel icon right after NOVAKEY / Update, before 123 & Features
+        Box(
+            modifier = Modifier
+                .size(28.dp)
+                .clip(CircleShape)
+                .background(Color(0xFF0088CC).copy(alpha = 0.20f))
+                .border(0.8.dp, Color(0xFF29B6F6).copy(alpha = 0.6f), CircleShape)
+                .clickable { controller.openTelegramChannel() }
+                .testTag("header_telegram_channel"),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                painter = painterResource(id = R.drawable.ic_telegram),
+                contentDescription = "NOVAKEY Telegram Channel",
+                tint = Color(0xFF29B6F6),
+                modifier = Modifier.size(16.dp)
+            )
+        }
+
+        if (!showCandidates) {
+            Spacer(Modifier.weight(1f))
+        }
+
+        // 5. Offline Voice Typing Mic Toggle (Nara SAR)
+        val micActive = voiceUiState is VoiceUiState.Listening || voiceUiState is VoiceUiState.Transcribing
+        Box(
+            modifier = Modifier
+                .size(28.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(
+                    if (micActive) theme.accent().copy(alpha = 0.24f) else theme.specialKeyBg()
+                )
+                .border(
+                    width = 0.8.dp,
+                    color = if (micActive) theme.accent() else theme.border(),
+                    shape = RoundedCornerShape(8.dp)
+                )
+                .clickable { controller.triggerVoiceMic() }
+                .testTag("header_voice_mic_btn"),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Default.Mic,
+                contentDescription = "Offline Voice Typing",
+                tint = if (micActive) theme.accent() else theme.toolbarIcon(),
+                modifier = Modifier.size(16.dp)
+            )
+        }
+
+        // 6. Dedicated Number Row Toggle Button
+        val numActive = state.topStripMode == TopStripMode.NUMBERS
+        Box(
+            modifier = Modifier
+                .height(28.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(
+                    if (numActive) theme.accent().copy(alpha = 0.24f) else theme.specialKeyBg()
+                )
+                .border(
+                    width = 0.8.dp,
+                    color = if (numActive) theme.accent() else theme.border(),
+                    shape = RoundedCornerShape(8.dp)
+                )
+                .clickable { controller.toggleNumberRow() }
+                .padding(horizontal = 8.dp)
+                .testTag("header_toggle_number_row"),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = if (isMmStandard) "၁၂၃" else "123",
+                color = if (numActive) theme.accent() else theme.toolbarIcon(),
+                fontFamily = MyanmarKeyboardFontFamily,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1
+            )
+        }
+
+        // 7. Dedicated Feature Row Toggle Button
+        val featureActive = state.topStripMode == TopStripMode.FEATURES || state.activePanel != KeyboardPanel.KEYS
+        Box(
+            modifier = Modifier
+                .size(width = 34.dp, height = 28.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(
+                    if (featureActive) theme.accent().copy(alpha = 0.24f) else theme.specialKeyBg()
+                )
+                .border(
+                    width = 0.8.dp,
+                    color = if (featureActive) theme.accent() else theme.border(),
+                    shape = RoundedCornerShape(8.dp)
+                )
+                .clickable { controller.toggleFeatureBar() }
+                .testTag("header_toggle_feature_row"),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Default.Widgets,
+                contentDescription = "Toggle Features Bar",
+                tint = if (featureActive) theme.accent() else theme.toolbarIcon(),
+                modifier = Modifier.size(17.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun FeatureBarStripRow(
+    state: KeyboardState,
+    settings: KeyboardSettings,
+    theme: KeyboardThemeConfig,
+    maxAvailableWidth: Dp,
+    controller: KeyboardController
+) {
+    val maxVisible = if (maxAvailableWidth < 340.dp) 7 else 9
+    val visibleItems = settings.toolbarOrder.take(maxVisible)
+    Row(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 4.dp)
+            .testTag("collapsible_feature_row"),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(2.dp)
+    ) {
+        visibleItems.forEach { itemId ->
+            val item = ToolbarItem.entries.firstOrNull { it.id == itemId } ?: return@forEach
+            val targetPanel = when (item) {
+                ToolbarItem.EMOJI -> KeyboardPanel.EMOJI
+                ToolbarItem.CALCULATOR -> KeyboardPanel.CALCULATOR
+                ToolbarItem.GIF -> KeyboardPanel.GIFS
+                ToolbarItem.STICKERS -> KeyboardPanel.STICKERS
+                ToolbarItem.EMOTES -> KeyboardPanel.EMOTES
+                ToolbarItem.CLIPBOARD -> KeyboardPanel.CLIPBOARD
+                ToolbarItem.THEMES -> KeyboardPanel.THEMES
+                ToolbarItem.MORE -> KeyboardPanel.MORE_TOOLS
+                ToolbarItem.SETTINGS -> null
+            }
+            val active = targetPanel != null && state.activePanel == targetPanel
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(32.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(if (active) theme.accent().copy(alpha = 0.22f) else Color.Transparent)
+                    .clickable {
+                        if (item == ToolbarItem.SETTINGS) {
+                            controller.openAppSettings()
+                        } else if (targetPanel != null) {
+                            controller.togglePanel(targetPanel)
+                        }
+                    }
+                    .testTag("feature_item_${item.id}"),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = toolbarIcon(item),
+                    contentDescription = item.label,
+                    tint = if (active) theme.accent() else theme.toolbarIcon(),
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+        }
+        Spacer(Modifier.width(2.dp))
+        Box(
+            modifier = Modifier
+                .size(width = 34.dp, height = 28.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(theme.accent().copy(alpha = 0.24f))
+                .border(0.8.dp, theme.accent(), RoundedCornerShape(8.dp))
+                .clickable { controller.toggleFeatureBar() }
+                .testTag("header_toggle_feature_row"),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Default.KeyboardArrowUp,
+                contentDescription = "Close Features Bar",
+                tint = theme.accent(),
+                modifier = Modifier.size(17.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun NumberStripRow(
+    numberStripKeys: List<KeySpec>,
+    settings: KeyboardSettings,
+    theme: KeyboardThemeConfig,
+    isMmStandard: Boolean,
+    keyboardFontFamily: FontFamily,
+    controller: KeyboardController
+) {
+    val keySpacing = settings.keySpacingDp.dp
+    Row(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 4.dp)
+            .testTag("collapsible_number_row"),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(keySpacing)
+    ) {
+        numberStripKeys.forEach { numKey ->
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(30.dp)
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(theme.specialKeyBg().copy(alpha = 0.55f))
+                    .clickable { controller.onKeyTap(numKey) }
+                    .testTag("key_${numKey.id}"),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = numKey.label,
+                    color = theme.keyText().copy(alpha = 0.94f),
+                    fontFamily = keyboardFontFamily,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Medium
+                )
+            }
+        }
+        Box(
+            modifier = Modifier
+                .height(28.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(theme.accent().copy(alpha = 0.24f))
+                .border(0.8.dp, theme.accent(), RoundedCornerShape(8.dp))
+                .clickable { controller.toggleNumberRow() }
+                .padding(horizontal = 7.dp)
+                .testTag("header_toggle_number_row"),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = if (isMmStandard) "၁၂၃" else "123",
+                color = theme.accent(),
+                fontFamily = MyanmarKeyboardFontFamily,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1
+            )
         }
     }
 }

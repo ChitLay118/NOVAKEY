@@ -75,9 +75,14 @@ class KeyboardController(
             settings.enabledLanguageIds.firstOrNull() ?: KeyboardLanguage.MYANMAR_STANDARD.id
         }
         _state.update {
+            val nextStripMode = when {
+                numberRowPrefChanged && settings.numberRowEnabled -> TopStripMode.NUMBERS
+                numberRowPrefChanged && it.topStripMode == TopStripMode.NUMBERS -> TopStripMode.QUICK_SYMBOLS
+                else -> it.topStripMode
+            }
             it.copy(
                 activeLanguageId = activeLang,
-                isNumberRowVisible = if (numberRowPrefChanged) settings.numberRowEnabled else it.isNumberRowVisible
+                topStripMode = nextStripMode
             )
         }
         app.clipboardHistoryManager.isEnabled = settings.clipboardHistoryEnabled
@@ -137,8 +142,7 @@ class KeyboardController(
         _state.update {
             it.copy(
                 layer = initialLayer,
-                isFeatureBarVisible = false,
-                isNumberRowVisible = currentSettings.numberRowEnabled,
+                topStripMode = if (currentSettings.numberRowEnabled) TopStripMode.NUMBERS else TopStripMode.QUICK_SYMBOLS,
                 composingPhonetic = "",
                 candidates = emptyList(),
                 isPasswordField = isPassword,
@@ -223,17 +227,25 @@ class KeyboardController(
 
     fun toggleFeatureBar() {
         performFeedback()
-        _state.update { it.copy(isFeatureBarVisible = !it.isFeatureBarVisible) }
+        _state.update {
+            it.copy(
+                topStripMode = if (it.topStripMode == TopStripMode.FEATURES) {
+                    TopStripMode.QUICK_SYMBOLS
+                } else {
+                    TopStripMode.FEATURES
+                }
+            )
+        }
     }
 
     fun toggleNumberRow() {
         performFeedback()
         _state.update {
-            val nextVisible = !it.isNumberRowVisible
+            val showNumbers = it.topStripMode != TopStripMode.NUMBERS
             it.copy(
-                isNumberRowVisible = nextVisible,
-                layer = if (nextVisible) KeyboardLayer.ALPHA else it.layer,
-                activePanel = if (nextVisible) KeyboardPanel.KEYS else it.activePanel
+                topStripMode = if (showNumbers) TopStripMode.NUMBERS else TopStripMode.QUICK_SYMBOLS,
+                layer = if (showNumbers) KeyboardLayer.ALPHA else it.layer,
+                activePanel = if (showNumbers) KeyboardPanel.KEYS else it.activePanel
             )
         }
     }

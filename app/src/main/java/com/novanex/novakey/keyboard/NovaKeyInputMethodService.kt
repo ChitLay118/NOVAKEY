@@ -179,8 +179,10 @@ class NovaKeyInputMethodService :
                 override fun onViewDetachedFromWindow(v: View) = Unit
             })
 
-            addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
-                updateNavBarInset(v)
+            addOnLayoutChangeListener { v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom ->
+                if (left != oldLeft || top != oldTop || right != oldRight || bottom != oldBottom) {
+                    updateNavBarInset(v)
+                }
             }
 
             setContent {
