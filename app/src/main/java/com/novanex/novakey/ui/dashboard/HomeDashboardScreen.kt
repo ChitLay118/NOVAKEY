@@ -66,6 +66,7 @@ import com.novanex.novakey.ui.update.UpdateBadgePill
 import com.novanex.novakey.ui.voiceai.OfflineVoiceTypingCard
 import com.novanex.novakey.data.models.KeyboardLanguage
 import com.novanex.novakey.data.models.KeyboardSettings
+import com.novanex.novakey.data.models.VoiceTypingEngine
 import com.novanex.novakey.multilang.LanguageSelectorManager
 import com.novanex.novakey.themes.KeyboardThemeConfig
 import com.novanex.novakey.utils.ImeStatus
@@ -92,6 +93,8 @@ fun HomeDashboardScreen(
     onOpenUpdate: () -> Unit = {},
     voiceDownloadState: DownloadState = DownloadState.NotInstalled,
     hasVoiceMicPermission: Boolean = false,
+    isSystemSpeechAvailable: Boolean = true,
+    onSelectVoiceEngine: (VoiceTypingEngine) -> Unit = {},
     onStartVoiceDownload: () -> Unit = {},
     onCancelVoiceDownload: () -> Unit = {},
     onRetryVoiceDownload: () -> Unit = {},
@@ -392,6 +395,9 @@ fun HomeDashboardScreen(
             OfflineVoiceTypingCard(
                 downloadState = voiceDownloadState,
                 hasMicPermission = hasVoiceMicPermission,
+                selectedEngine = settings.voiceTypingEngine,
+                isSystemSpeechAvailable = isSystemSpeechAvailable,
+                onSelectEngine = onSelectVoiceEngine,
                 onStartDownload = onStartVoiceDownload,
                 onCancelDownload = onCancelVoiceDownload,
                 onRetryDownload = onRetryVoiceDownload,

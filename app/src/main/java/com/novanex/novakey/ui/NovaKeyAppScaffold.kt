@@ -85,6 +85,7 @@ fun NovaKeyCompanionRoot(
     val isUpdateDialogOpen by viewModel.isUpdateDialogOpen.collectAsStateWithLifecycle()
     val voiceDownloadState by viewModel.voiceDownloadState.collectAsStateWithLifecycle()
     val hasVoiceMicPermission by viewModel.hasVoiceMicPermission.collectAsStateWithLifecycle()
+    val isSystemSpeechAvailable by viewModel.isSystemSpeechAvailable.collectAsStateWithLifecycle()
 
     LaunchedEffect(Unit) {
         viewModel.checkForUpdates(force = false)
@@ -250,6 +251,8 @@ fun NovaKeyCompanionRoot(
                                     onOpenUpdate = viewModel::openUpdateDialog,
                                     voiceDownloadState = voiceDownloadState,
                                     hasVoiceMicPermission = hasVoiceMicPermission,
+                                    isSystemSpeechAvailable = isSystemSpeechAvailable,
+                                    onSelectVoiceEngine = viewModel::selectVoiceEngine,
                                     onStartVoiceDownload = viewModel::startVoiceModelDownload,
                                     onCancelVoiceDownload = viewModel::cancelVoiceModelDownload,
                                     onRetryVoiceDownload = viewModel::retryVoiceModelDownload,
@@ -317,6 +320,8 @@ fun NovaKeyCompanionRoot(
                                     onOpenTelegramChannel = viewModel::openTelegramChannel,
                                     voiceDownloadState = voiceDownloadState,
                                     hasVoiceMicPermission = hasVoiceMicPermission,
+                                    isSystemSpeechAvailable = isSystemSpeechAvailable,
+                                    onSelectVoiceEngine = viewModel::selectVoiceEngine,
                                     onStartVoiceDownload = viewModel::startVoiceModelDownload,
                                     onCancelVoiceDownload = viewModel::cancelVoiceModelDownload,
                                     onRetryVoiceDownload = viewModel::retryVoiceModelDownload,

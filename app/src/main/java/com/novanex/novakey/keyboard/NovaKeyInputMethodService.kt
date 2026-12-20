@@ -34,6 +34,7 @@ import androidx.savedstate.setViewTreeSavedStateRegistryOwner
 import com.novanex.novakey.MainActivity
 import com.novanex.novakey.NovaKeyApplication
 import com.novanex.novakey.data.models.KeyboardSettings
+import com.novanex.novakey.data.models.VoiceTypingEngine
 import com.novanex.novakey.settings.SettingsActivity
 import com.novanex.novakey.themes.BuiltInThemes
 import com.novanex.novakey.themes.KeyboardThemeConfig
@@ -110,9 +111,13 @@ class NovaKeyInputMethodService :
             onOpenAppUpdate = { openNovaKeyUpdate() },
             onOpenTelegramChannel = { openTelegramChannel() },
             onVoiceMicClick = {
-                app.voiceTypingCoordinator.onMicTapped {
-                    launchVoicePermissionActivity()
-                }
+                app.voiceTypingCoordinator.syncPreferredLiteLanguage(settingsState.value.activeLanguageId)
+                app.voiceTypingCoordinator.onMicTapped(
+                    onRequestPermission = { launchVoicePermissionActivity() },
+                    onCommittedText = { decodedText ->
+                        controller.commitVoiceTranscript(decodedText)
+                    }
+                )
             },
             onVoiceStopAndTranscribe = {
                 app.voiceTypingCoordinator.stopAndTranscribe { decodedText ->
@@ -128,12 +133,26 @@ class NovaKeyInputMethodService :
             },
             onVoiceDismissPrompt = {
                 app.voiceTypingCoordinator.dismissPrompt()
+            },
+            onVoiceToggleLiteLanguage = {
+                app.voiceTypingCoordinator.toggleLiteLanguage()
+            },
+            onVoiceSwitchToLite = {
+                app.voiceTypingCoordinator.dismissPrompt()
+                app.voiceTypingCoordinator.setEngine(VoiceTypingEngine.SYSTEM_LITE)
+                serviceScope.launch {
+                    app.preferencesRepository.updateSettings {
+                        it.copy(voiceTypingEngine = VoiceTypingEngine.SYSTEM_LITE)
+                    }
+                }
             }
         )
 
         serviceScope.launch {
             settingsState.collect { settings ->
                 controller.updateSettings(settings)
+                app.voiceTypingCoordinator.setEngine(settings.voiceTypingEngine)
+                app.voiceTypingCoordinator.syncPreferredLiteLanguage(settings.activeLanguageId)
                 applyImeWindowStyling(themeState.value, settings)
             }
         }
@@ -199,6 +218,9 @@ class NovaKeyInputMethodService :
                 val voiceUiState by app.voiceTypingCoordinator.uiState.collectAsStateWithLifecycle()
                 val voiceRmsLevel by app.voiceTypingCoordinator.rmsLevel.collectAsStateWithLifecycle()
                 val voiceElapsedMs by app.voiceTypingCoordinator.elapsedMs.collectAsStateWithLifecycle()
+                val voiceEngine by app.voiceTypingCoordinator.selectedEngine.collectAsStateWithLifecycle()
+                val voicePartialText by app.voiceTypingCoordinator.partialText.collectAsStateWithLifecycle()
+                val voiceLiteLanguageTag by app.voiceTypingCoordinator.liteLanguageTag.collectAsStateWithLifecycle()
 
                 val navBarBottomDp = with(LocalDensity.current) { bottomInsetPx.toDp() }
                 val isLandscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
@@ -220,7 +242,10 @@ class NovaKeyInputMethodService :
                     hasUpdateAvailable = updateCheckState is UpdateCheckState.UpdateAvailable,
                     voiceUiState = voiceUiState,
                     voiceRmsLevel = voiceRmsLevel,
-                    voiceElapsedMs = voiceElapsedMs
+                    voiceElapsedMs = voiceElapsedMs,
+                    voiceEngine = voiceEngine,
+                    voicePartialText = voicePartialText,
+                    voiceLiteLanguageTag = voiceLiteLanguageTag
                 )
             }
         }

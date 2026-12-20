@@ -10,6 +10,7 @@ import com.novanex.novakey.data.local.CustomEmoteEntity
 import com.novanex.novakey.data.local.PersonalWordEntity
 import com.novanex.novakey.data.models.KeyboardLanguage
 import com.novanex.novakey.data.models.KeyboardSettings
+import com.novanex.novakey.data.models.VoiceTypingEngine
 import com.novanex.novakey.multilang.LanguageProfile
 import com.novanex.novakey.themes.BuiltInThemes
 import com.novanex.novakey.themes.KeyboardThemeConfig
@@ -51,6 +52,7 @@ class NovaKeyViewModel(application: Application) : AndroidViewModel(application)
     val downloadState: StateFlow<ApkDownloadState> = app.updateRepository.downloadState
     val voiceDownloadState: StateFlow<DownloadState> = app.voiceModelPackageManager.downloadState
     val hasVoiceMicPermission: StateFlow<Boolean> = app.voiceTypingCoordinator.hasPermissionFlow
+    val isSystemSpeechAvailable: StateFlow<Boolean> = app.voiceTypingCoordinator.isSystemSpeechAvailable
     val telegramContactUrl: StateFlow<String> = app.updateRepository.telegramContactUrl
     val telegramChannelUrl: StateFlow<String> = app.updateRepository.telegramChannelUrl
 
@@ -72,6 +74,13 @@ class NovaKeyViewModel(application: Application) : AndroidViewModel(application)
     fun refreshVoiceStatus() {
         app.voiceModelPackageManager.refreshStatus()
         app.voiceTypingCoordinator.refreshPermissionState()
+        app.voiceTypingCoordinator.refreshSystemSpeechAvailability()
+    }
+
+    fun selectVoiceEngine(engine: VoiceTypingEngine) {
+        app.voiceTypingCoordinator.setEngine(engine)
+        updateSettings { it.copy(voiceTypingEngine = engine) }
+        _uiMessage.value = "Voice typing switched to ${engine.displayName}"
     }
 
     fun startVoiceModelDownload() {

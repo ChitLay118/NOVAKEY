@@ -62,6 +62,7 @@ import com.novanex.novakey.ui.update.UpdateBadgePill
 import com.novanex.novakey.ui.voiceai.OfflineVoiceTypingCard
 import com.novanex.novakey.update.ApkDownloadState
 import com.novanex.novakey.update.UpdateCheckState
+import com.novanex.novakey.data.models.VoiceTypingEngine
 import com.novanex.novakey.voiceai.DownloadState
 import kotlin.math.roundToInt
 
@@ -81,6 +82,8 @@ fun SettingsScreen(
     onOpenTelegramChannel: () -> Unit = {},
     voiceDownloadState: DownloadState = DownloadState.NotInstalled,
     hasVoiceMicPermission: Boolean = false,
+    isSystemSpeechAvailable: Boolean = true,
+    onSelectVoiceEngine: (VoiceTypingEngine) -> Unit = {},
     onStartVoiceDownload: () -> Unit = {},
     onCancelVoiceDownload: () -> Unit = {},
     onRetryVoiceDownload: () -> Unit = {},
@@ -256,6 +259,9 @@ fun SettingsScreen(
             OfflineVoiceTypingCard(
                 downloadState = voiceDownloadState,
                 hasMicPermission = hasVoiceMicPermission,
+                selectedEngine = settings.voiceTypingEngine,
+                isSystemSpeechAvailable = isSystemSpeechAvailable,
+                onSelectEngine = onSelectVoiceEngine,
                 onStartDownload = onStartVoiceDownload,
                 onCancelDownload = onCancelVoiceDownload,
                 onRetryDownload = onRetryVoiceDownload,

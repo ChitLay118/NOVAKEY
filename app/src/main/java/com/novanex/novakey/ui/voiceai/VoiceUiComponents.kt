@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DeleteOutline
@@ -28,6 +29,7 @@ import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -36,12 +38,13 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -49,26 +52,30 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.novanex.novakey.data.models.VoiceTypingEngine
 import com.novanex.novakey.themes.KeyboardThemeConfig
 import com.novanex.novakey.ui.theme.MyanmarKeyboardFontFamily
 import com.novanex.novakey.voiceai.DownloadState
+import com.novanex.novakey.voiceai.VoiceTypingCoordinator
 import com.novanex.novakey.voiceai.VoiceUiState
 import java.util.Locale
 import kotlin.math.sin
 
 /**
  * Compact inline prompt displayed in the keyboard when the user taps the Mic icon
- * before the Nara SAR offline voice package (~450 MB) is downloaded.
+ * while Nara SAR (Offline AI) is selected and its ~450 MB package is not downloaded yet.
  */
 @Composable
 fun VoiceDownloadPromptBar(
     theme: KeyboardThemeConfig,
     onOpenDownload: () -> Unit,
+    onUseLite: () -> Unit = {},
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -79,7 +86,7 @@ fun VoiceDownloadPromptBar(
             .padding(horizontal = 10.dp, vertical = 6.dp)
             .testTag("voice_prompt_bar"),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Icon(
             imageVector = Icons.Default.Mic,
@@ -88,13 +95,30 @@ fun VoiceDownloadPromptBar(
             modifier = Modifier.size(18.dp)
         )
         Text(
-            text = "Offline Voice AI (~450 MB) required",
+            text = "Offline AI (~450 MB) needed",
             color = theme.keyText(),
-            fontSize = 12.sp,
+            fontSize = 11.sp,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f)
         )
+        Surface(
+            color = theme.specialKeyBg(),
+            contentColor = theme.keyText(),
+            shape = RoundedCornerShape(999.dp),
+            modifier = Modifier
+                .clip(RoundedCornerShape(999.dp))
+                .border(0.8.dp, theme.border(), RoundedCornerShape(999.dp))
+                .clickable(onClick = onUseLite)
+                .testTag("voice_prompt_use_lite_btn")
+        ) {
+            Text(
+                text = "Use Lite",
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+            )
+        }
         Surface(
             color = theme.accent(),
             contentColor = theme.popupText(),
@@ -105,7 +129,7 @@ fun VoiceDownloadPromptBar(
                 .testTag("voice_prompt_download_btn")
         ) {
             Row(
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
@@ -123,6 +147,7 @@ fun VoiceDownloadPromptBar(
         }
         Box(
             modifier = Modifier
+                .minimumInteractiveComponentSize()
                 .size(28.dp)
                 .clip(CircleShape)
                 .clickable(onClick = onDismiss)
@@ -141,11 +166,14 @@ fun VoiceDownloadPromptBar(
 
 /**
  * Overlay panel displayed inside the IME keyboard area during active Voice Typing
- * (`Listening`, `Transcribing`, or `Error`).
+ * (`Listening`, `Transcribing`, or `Error`) for both Voice Typing (Lite) and Nara SAR (Offline AI).
  */
 @Composable
 fun VoiceOverlayPanel(
     voiceState: VoiceUiState,
+    voiceEngine: VoiceTypingEngine = VoiceTypingEngine.NARA_SAR,
+    partialText: String = "",
+    liteLanguageTag: String = VoiceTypingCoordinator.LANG_MYANMAR,
     rmsLevel: Float,
     elapsedMs: Long,
     panelHeight: Dp,
@@ -153,8 +181,11 @@ fun VoiceOverlayPanel(
     onStopAndTranscribe: () -> Unit,
     onCancel: () -> Unit,
     onRetryMic: () -> Unit,
+    onToggleLiteLanguage: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
+    val isLite = voiceEngine == VoiceTypingEngine.SYSTEM_LITE
+
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -180,7 +211,8 @@ fun VoiceOverlayPanel(
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.weight(1f)
                     ) {
                         Box(
                             modifier = Modifier
@@ -189,18 +221,66 @@ fun VoiceOverlayPanel(
                                 .background(Color(0xFFEF4444))
                         )
                         Text(
-                            text = "Listening (မြန်မာ / English)...",
+                            text = if (isLite) {
+                                "Voice Typing (Lite)..."
+                            } else {
+                                "Listening (မြန်မာ / English)..."
+                            },
                             color = theme.keyText(),
                             fontFamily = MyanmarKeyboardFontFamily,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        if (isLite) {
+                            val isMy = liteLanguageTag == VoiceTypingCoordinator.LANG_MYANMAR
+                            Surface(
+                                color = theme.accent().copy(alpha = 0.18f),
+                                contentColor = theme.accent(),
+                                shape = RoundedCornerShape(8.dp),
+                                modifier = Modifier
+                                    .minimumInteractiveComponentSize()
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .border(0.8.dp, theme.accent().copy(alpha = 0.6f), RoundedCornerShape(8.dp))
+                                    .clickable(onClick = onToggleLiteLanguage)
+                                    .testTag("voice_lite_lang_toggle_btn")
+                            ) {
+                                Text(
+                                    text = if (isMy) "မြန်မာ" else "EN",
+                                    fontFamily = MyanmarKeyboardFontFamily,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                )
+                            }
+                        }
+                        Text(
+                            text = timeStr,
+                            color = theme.accent(),
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+
+                if (isLite && partialText.isNotBlank()) {
                     Text(
-                        text = timeStr,
-                        color = theme.accent(),
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold
+                        text = partialText,
+                        color = theme.keyText(),
+                        fontFamily = MyanmarKeyboardFontFamily,
+                        fontSize = 14.sp,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("voice_lite_partial_text")
                     )
                 }
 
@@ -246,12 +326,15 @@ fun VoiceOverlayPanel(
                         shape = RoundedCornerShape(12.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Stop,
-                            contentDescription = "Stop and Transcribe",
+                            imageVector = if (isLite) Icons.Default.Check else Icons.Default.Stop,
+                            contentDescription = if (isLite) "Done" else "Stop and Transcribe",
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(Modifier.width(6.dp))
-                        Text("Stop & Transcribe", fontWeight = FontWeight.Bold)
+                        Text(
+                            text = if (isLite) "Done" else "Stop & Transcribe",
+                            fontWeight = FontWeight.Bold
+                        )
                     }
                 }
             }
@@ -358,7 +441,7 @@ private fun VoiceWaveformMeter(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(52.dp),
+            .height(46.dp),
         horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -371,7 +454,7 @@ private fun VoiceWaveformMeter(
             Box(
                 modifier = Modifier
                     .width(7.dp)
-                    .height((48f * heightFraction).dp)
+                    .height((42f * heightFraction).dp)
                     .clip(RoundedCornerShape(999.dp))
                     .background(if (rmsLevel > 0.04f) accentColor else trackColor.copy(alpha = 0.7f))
             )
@@ -380,13 +463,17 @@ private fun VoiceWaveformMeter(
 }
 
 /**
- * Companion App & Settings card for managing the Nara SAR Offline Voice Typing model package,
- * microphone permission, download progress, and Apache-2.0 open-source attribution.
+ * Companion App & Settings card for selecting between:
+ * 1. Voice Typing (Lite) — Android System Speech (zero download, low RAM)
+ * 2. Nara SAR (Offline AI) — On-demand offline ONNX model package (~450 MB)
  */
 @Composable
 fun OfflineVoiceTypingCard(
     downloadState: DownloadState,
     hasMicPermission: Boolean,
+    selectedEngine: VoiceTypingEngine = VoiceTypingEngine.SYSTEM_LITE,
+    isSystemSpeechAvailable: Boolean = true,
+    onSelectEngine: (VoiceTypingEngine) -> Unit = {},
     onStartDownload: () -> Unit,
     onCancelDownload: () -> Unit,
     onRetryDownload: () -> Unit,
@@ -400,20 +487,30 @@ fun OfflineVoiceTypingCard(
         onMicPermissionUpdated(granted)
     }
 
-    val isInstalled = downloadState is DownloadState.Installed
-    val statusText = when (downloadState) {
+    val isNaraInstalled = downloadState is DownloadState.Installed
+    val naraStatusText = when (downloadState) {
         is DownloadState.Installed -> "Installed (${downloadState.totalSizeMb})"
         is DownloadState.Downloading -> "Downloading ${downloadState.overallPercent}%"
         is DownloadState.Cancelled -> "Not Installed (Cancelled)"
         is DownloadState.Failed -> "Download Failed"
         DownloadState.NotInstalled -> "Not Installed (~450 MB)"
     }
-    val statusColor = when (downloadState) {
+    val naraStatusColor = when (downloadState) {
         is DownloadState.Installed -> Color(0xFF10B981)
         is DownloadState.Downloading -> MaterialTheme.colorScheme.primary
         is DownloadState.Failed -> Color(0xFFEF4444)
         else -> Color(0xFFF59E0B)
     }
+
+    val liteSelected = selectedEngine == VoiceTypingEngine.SYSTEM_LITE
+    val naraSelected = selectedEngine == VoiceTypingEngine.NARA_SAR
+
+    val liteStatusText = if (isSystemSpeechAvailable) {
+        "Ready (Android System Speech)"
+    } else {
+        "Unavailable on this device"
+    }
+    val liteStatusColor = if (isSystemSpeechAvailable) Color(0xFF10B981) else Color(0xFFF59E0B)
 
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -424,8 +521,9 @@ fun OfflineVoiceTypingCard(
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            // Card Header
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -444,126 +542,260 @@ fun OfflineVoiceTypingCard(
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            imageVector = Icons.Default.GraphicEq,
-                            contentDescription = "Offline Voice Typing",
+                            imageVector = Icons.Default.Mic,
+                            contentDescription = "Voice Typing",
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(22.dp)
                         )
                     }
                     Column {
                         Text(
-                            text = "Offline Voice Typing (v2.0)",
+                            text = "Voice Typing",
                             style = MaterialTheme.typography.titleMedium
                         )
                         Text(
-                            text = statusText,
+                            text = "Choose between Lite (no download) or Offline AI",
                             style = MaterialTheme.typography.bodySmall,
-                            color = statusColor,
-                            fontWeight = FontWeight.SemiBold
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
             }
 
-            Text(
-                text = "Speak in Myanmar or English directly from the keyboard Mic icon. Speech is processed 100% on-device with Nara SAR — zero audio leaves your phone.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            when (downloadState) {
-                is DownloadState.Downloading -> {
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        LinearProgressIndicator(
-                            progress = { (downloadState.overallPercent / 100f).coerceIn(0f, 1f) },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(8.dp)
-                                .clip(RoundedCornerShape(999.dp))
+            // Option 1: Voice Typing (Lite) — Android System Speech
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = if (liteSelected) {
+                    MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
+                } else {
+                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .border(
+                        width = if (liteSelected) 1.5.dp else 0.8.dp,
+                        color = if (liteSelected) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+                        },
+                        shape = RoundedCornerShape(14.dp)
+                    )
+                    .clickable(role = Role.RadioButton) { onSelectEngine(VoiceTypingEngine.SYSTEM_LITE) }
+                    .testTag("voice_engine_lite_option")
+            ) {
+                Column(
+                    modifier = Modifier.padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        RadioButton(
+                            selected = liteSelected,
+                            onClick = { onSelectEngine(VoiceTypingEngine.SYSTEM_LITE) }
                         )
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
+                        Icon(
+                            imageVector = Icons.Default.RecordVoiceOver,
+                            contentDescription = null,
+                            tint = if (liteSelected) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "File ${downloadState.currentFileIndex}/${downloadState.totalFiles}: ${downloadState.currentFileName}",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                text = "Voice Typing (Lite)",
+                                style = MaterialTheme.typography.bodyLarge,
+                                fontWeight = FontWeight.SemiBold
                             )
                             Text(
-                                text = "${downloadState.downloadedMb} / ${downloadState.totalMb}",
-                                style = MaterialTheme.typography.labelSmall,
+                                text = liteStatusText,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = liteStatusColor,
                                 fontWeight = FontWeight.SemiBold
                             )
                         }
-                        OutlinedButton(
-                            onClick = onCancelDownload,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(48.dp)
-                                .testTag("voice_cancel_download_btn")
-                        ) {
-                            Icon(Icons.Default.Close, null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text("Cancel Download")
+                    }
+                    Text(
+                        text = "Uses your device's built-in Android Speech Recognition with zero model downloads or heavy RAM usage.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 12.dp)
+                    )
+                }
+            }
+
+            // Option 2: Nara SAR (Offline AI)
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = if (naraSelected) {
+                    MaterialTheme.colorScheme.primary.copy(alpha = 0.08f)
+                } else {
+                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .border(
+                        width = if (naraSelected) 1.5.dp else 0.8.dp,
+                        color = if (naraSelected) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+                        },
+                        shape = RoundedCornerShape(14.dp)
+                    )
+                    .clickable(role = Role.RadioButton) { onSelectEngine(VoiceTypingEngine.NARA_SAR) }
+                    .testTag("voice_engine_nara_option")
+            ) {
+                Column(
+                    modifier = Modifier.padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        RadioButton(
+                            selected = naraSelected,
+                            onClick = { onSelectEngine(VoiceTypingEngine.NARA_SAR) }
+                        )
+                        Icon(
+                            imageVector = Icons.Default.GraphicEq,
+                            contentDescription = null,
+                            tint = if (naraSelected) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Nara SAR (Offline AI v2.0)",
+                                style = MaterialTheme.typography.bodyLarge,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = naraStatusText,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = naraStatusColor,
+                                fontWeight = FontWeight.SemiBold
+                            )
                         }
                     }
-                }
 
-                is DownloadState.Installed -> {
-                    OutlinedButton(
-                        onClick = onDeletePackage,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(48.dp)
-                            .testTag("voice_delete_pkg_btn")
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.DeleteOutline,
-                            contentDescription = null,
-                            tint = Color(0xFFEF4444),
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text("Delete Package (${downloadState.totalSizeMb})", color = Color(0xFFEF4444))
-                    }
-                }
-
-                is DownloadState.Failed -> {
                     Text(
-                        text = downloadState.message,
+                        text = "Speak in Myanmar or English directly from the keyboard Mic icon. Speech is processed 100% on-device with Nara SAR — zero audio leaves your phone.",
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color(0xFFEF4444)
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 12.dp)
                     )
-                    Button(
-                        onClick = onRetryDownload,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(48.dp)
-                            .testTag("voice_download_pkg_btn")
-                    ) {
-                        Icon(Icons.Default.Download, null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text("Retry Download (~450 MB)")
-                    }
-                }
 
-                DownloadState.NotInstalled, is DownloadState.Cancelled -> {
-                    Button(
-                        onClick = onStartDownload,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(48.dp)
-                            .testTag("voice_download_pkg_btn")
-                    ) {
-                        Icon(Icons.Default.Download, null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text("Download Offline Voice AI (~450 MB)")
+                    if (naraSelected || downloadState is DownloadState.Downloading || isNaraInstalled) {
+                        when (downloadState) {
+                            is DownloadState.Downloading -> {
+                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    LinearProgressIndicator(
+                                        progress = { (downloadState.overallPercent / 100f).coerceIn(0f, 1f) },
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(8.dp)
+                                            .clip(RoundedCornerShape(999.dp))
+                                    )
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Text(
+                                            text = "File ${downloadState.currentFileIndex}/${downloadState.totalFiles}: ${downloadState.currentFileName}",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                        Text(
+                                            text = "${downloadState.downloadedMb} / ${downloadState.totalMb}",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                    }
+                                    OutlinedButton(
+                                        onClick = onCancelDownload,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(48.dp)
+                                            .testTag("voice_cancel_download_btn")
+                                    ) {
+                                        Icon(Icons.Default.Close, null, modifier = Modifier.size(18.dp))
+                                        Spacer(Modifier.width(6.dp))
+                                        Text("Cancel Download")
+                                    }
+                                }
+                            }
+
+                            is DownloadState.Installed -> {
+                                OutlinedButton(
+                                    onClick = onDeletePackage,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(48.dp)
+                                        .testTag("voice_delete_pkg_btn")
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.DeleteOutline,
+                                        contentDescription = null,
+                                        tint = Color(0xFFEF4444),
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(Modifier.width(8.dp))
+                                    Text("Delete Package (${downloadState.totalSizeMb})", color = Color(0xFFEF4444))
+                                }
+                            }
+
+                            is DownloadState.Failed -> {
+                                Text(
+                                    text = downloadState.message,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = Color(0xFFEF4444)
+                                )
+                                Button(
+                                    onClick = onRetryDownload,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(48.dp)
+                                        .testTag("voice_download_pkg_btn")
+                                ) {
+                                    Icon(Icons.Default.Download, null, modifier = Modifier.size(18.dp))
+                                    Spacer(Modifier.width(8.dp))
+                                    Text("Retry Download (~450 MB)")
+                                }
+                            }
+
+                            DownloadState.NotInstalled, is DownloadState.Cancelled -> {
+                                Button(
+                                    onClick = onStartDownload,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(48.dp)
+                                        .testTag("voice_download_pkg_btn")
+                                ) {
+                                    Icon(Icons.Default.Download, null, modifier = Modifier.size(18.dp))
+                                    Spacer(Modifier.width(8.dp))
+                                    Text("Download Offline Voice AI (~450 MB)")
+                                }
+                            }
+                        }
                     }
                 }
             }
 
-            // Microphone runtime permission control
+            // Shared Microphone runtime permission control
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -587,9 +819,14 @@ fun OfflineVoiceTypingCard(
                     )
                     Text(
                         text = if (hasMicPermission) {
-                            if (isInstalled) "Tap the Mic icon on NOVAKEY anytime to dictate." else "Download the voice package above to start dictating."
+                            when {
+                                liteSelected && isSystemSpeechAvailable -> "Tap the Mic icon on NOVAKEY anytime to dictate with Lite."
+                                naraSelected && isNaraInstalled -> "Tap the Mic icon on NOVAKEY anytime to dictate offline."
+                                naraSelected -> "Download Nara SAR above or switch to Voice Typing (Lite)."
+                                else -> "Switch to Nara SAR (Offline AI) above if system speech is unavailable."
+                            }
                         } else {
-                            "Needed so NOVAKEY can capture audio locally for transcription."
+                            "Needed so NOVAKEY can capture audio for voice typing."
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant

@@ -105,9 +105,29 @@ enum class MyanmarInputStyle(
     }
 }
 
+enum class VoiceTypingEngine(
+    val id: String,
+    val displayName: String
+) {
+    SYSTEM_LITE(
+        id = "system_lite",
+        displayName = "Voice Typing (Lite)"
+    ),
+    NARA_SAR(
+        id = "nara_sar",
+        displayName = "Nara SAR (Offline AI)"
+    );
+
+    companion object {
+        fun fromId(id: String?): VoiceTypingEngine =
+            entries.firstOrNull { it.id == id } ?: SYSTEM_LITE
+    }
+}
+
 data class KeyboardSettings(
     val activeLanguageId: String = KeyboardLanguage.MYANMAR_STANDARD.id,
     val myanmarInputStyle: MyanmarInputStyle = MyanmarInputStyle.GBOARD_STYLE,
+    val voiceTypingEngine: VoiceTypingEngine = VoiceTypingEngine.SYSTEM_LITE,
     val enabledLanguageIds: List<String> = listOf(
         KeyboardLanguage.MYANMAR_STANDARD.id,
         KeyboardLanguage.MYANMAR_PHONETIC.id,

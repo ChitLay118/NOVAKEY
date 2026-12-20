@@ -16,6 +16,7 @@ import com.novanex.novakey.data.models.KeyboardSettings
 import com.novanex.novakey.data.models.MyanmarInputStyle
 import com.novanex.novakey.data.models.OneHandedMode
 import com.novanex.novakey.data.models.ToolbarItem
+import com.novanex.novakey.data.models.VoiceTypingEngine
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -26,6 +27,7 @@ class PreferencesRepository(private val context: Context) {
     private object Keys {
         val ACTIVE_LANGUAGE = stringPreferencesKey("active_language")
         val MYANMAR_INPUT_STYLE = stringPreferencesKey("myanmar_input_style")
+        val VOICE_TYPING_ENGINE = stringPreferencesKey("voice_typing_engine")
         val ENABLED_LANGUAGES = stringPreferencesKey("enabled_languages")
         val ACTIVE_THEME = stringPreferencesKey("active_theme")
         val HEIGHT_SCALE = floatPreferencesKey("height_scale")
@@ -94,6 +96,7 @@ class PreferencesRepository(private val context: Context) {
         KeyboardSettings(
             activeLanguageId = prefs[Keys.ACTIVE_LANGUAGE] ?: KeyboardLanguage.MYANMAR_STANDARD.id,
             myanmarInputStyle = MyanmarInputStyle.fromId(prefs[Keys.MYANMAR_INPUT_STYLE]),
+            voiceTypingEngine = VoiceTypingEngine.fromId(prefs[Keys.VOICE_TYPING_ENGINE]),
             enabledLanguageIds = enabledLangs,
             activeThemeId = prefs[Keys.ACTIVE_THEME] ?: "midnight_black",
             keyboardHeightScale = prefs[Keys.HEIGHT_SCALE] ?: 1.0f,
@@ -148,6 +151,7 @@ class PreferencesRepository(private val context: Context) {
             val current = KeyboardSettings(
                 activeLanguageId = prefs[Keys.ACTIVE_LANGUAGE] ?: KeyboardLanguage.MYANMAR_STANDARD.id,
                 myanmarInputStyle = MyanmarInputStyle.fromId(prefs[Keys.MYANMAR_INPUT_STYLE]),
+                voiceTypingEngine = VoiceTypingEngine.fromId(prefs[Keys.VOICE_TYPING_ENGINE]),
                 enabledLanguageIds = prefs[Keys.ENABLED_LANGUAGES]?.split(",")?.filter { it.isNotBlank() }
                     ?: listOf(
                         KeyboardLanguage.MYANMAR_STANDARD.id,
@@ -207,6 +211,7 @@ class PreferencesRepository(private val context: Context) {
             val updated = transform(current)
             prefs[Keys.ACTIVE_LANGUAGE] = updated.activeLanguageId
             prefs[Keys.MYANMAR_INPUT_STYLE] = updated.myanmarInputStyle.id
+            prefs[Keys.VOICE_TYPING_ENGINE] = updated.voiceTypingEngine.id
             prefs[Keys.ENABLED_LANGUAGES] = updated.enabledLanguageIds.joinToString(",")
             prefs[Keys.ACTIVE_THEME] = updated.activeThemeId
             prefs[Keys.HEIGHT_SCALE] = updated.keyboardHeightScale.coerceIn(0.75f, 1.35f)

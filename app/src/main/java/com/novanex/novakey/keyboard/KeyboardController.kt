@@ -40,7 +40,9 @@ class KeyboardController(
     private val onVoiceStopAndTranscribe: () -> Unit = {},
     private val onVoiceCancel: () -> Unit = {},
     private val onVoiceOpenDownload: () -> Unit = {},
-    private val onVoiceDismissPrompt: () -> Unit = {}
+    private val onVoiceDismissPrompt: () -> Unit = {},
+    private val onVoiceToggleLiteLanguage: () -> Unit = {},
+    private val onVoiceSwitchToLite: () -> Unit = {}
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
@@ -376,6 +378,16 @@ class KeyboardController(
 
     fun dismissVoicePrompt() {
         onVoiceDismissPrompt()
+    }
+
+    fun toggleVoiceLiteLanguage() {
+        performFeedback()
+        onVoiceToggleLiteLanguage()
+    }
+
+    fun switchToVoiceLite() {
+        performFeedback()
+        onVoiceSwitchToLite()
     }
 
     fun commitVoiceTranscript(text: String) {

@@ -5,6 +5,7 @@
     <string name="brand_powered_by">Powered by NOVANEX</string>
     <string name="brand_tagline">Type Smarter. Express Freely.</string>
 
+    <string name="subtype_myanmar_keyboard">Myanmar (ကီးဘုတ်)</string>
     <string name="subtype_myanmar_unicode">Myanmar (Unicode)</string>
     <string name="subtype_myanmar_phonetic">Myanmar (Phonetic)</string>
     <string name="subtype_english_us">English (US)</string>

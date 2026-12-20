@@ -112,9 +112,11 @@ import com.novanex.novakey.data.models.KeyboardLanguage
 import com.novanex.novakey.data.models.KeyboardSettings
 import com.novanex.novakey.data.models.OneHandedMode
 import com.novanex.novakey.data.models.ToolbarItem
+import com.novanex.novakey.data.models.VoiceTypingEngine
 import com.novanex.novakey.themes.KeyboardThemeConfig
 import com.novanex.novakey.ui.voiceai.VoiceDownloadPromptBar
 import com.novanex.novakey.ui.voiceai.VoiceOverlayPanel
+import com.novanex.novakey.voiceai.VoiceTypingCoordinator
 import com.novanex.novakey.voiceai.VoiceUiState
 import java.io.File
 import kotlin.math.abs
@@ -137,7 +139,10 @@ fun NovaKeyKeyboardRoot(
     hasUpdateAvailable: Boolean = false,
     voiceUiState: VoiceUiState = VoiceUiState.Idle,
     voiceRmsLevel: Float = 0f,
-    voiceElapsedMs: Long = 0L
+    voiceElapsedMs: Long = 0L,
+    voiceEngine: VoiceTypingEngine = VoiceTypingEngine.SYSTEM_LITE,
+    voicePartialText: String = "",
+    voiceLiteLanguageTag: String = VoiceTypingCoordinator.LANG_MYANMAR
 ) {
     val baseRowHeight = if (isLandscape) 32.dp else 41.dp
     val scaledRowHeight = (baseRowHeight.value * settings.keyboardHeightScale).dp
@@ -267,6 +272,7 @@ fun NovaKeyKeyboardRoot(
                     VoiceDownloadPromptBar(
                         theme = theme,
                         onOpenDownload = { controller.openVoiceDownloadSettings() },
+                        onUseLite = { controller.switchToVoiceLite() },
                         onDismiss = { controller.dismissVoicePrompt() }
                     )
                 }
@@ -279,13 +285,17 @@ fun NovaKeyKeyboardRoot(
                     val overlayHeight = (scaledRowHeight * 4) + (settings.keySpacingDp.dp * 5)
                     VoiceOverlayPanel(
                         voiceState = voiceUiState,
+                        voiceEngine = voiceEngine,
+                        partialText = voicePartialText,
+                        liteLanguageTag = voiceLiteLanguageTag,
                         rmsLevel = voiceRmsLevel,
                         elapsedMs = voiceElapsedMs,
                         panelHeight = overlayHeight.coerceAtLeast(196.dp),
                         theme = theme,
                         onStopAndTranscribe = { controller.stopAndTranscribeVoice() },
                         onCancel = { controller.cancelVoiceTyping() },
-                        onRetryMic = { controller.triggerVoiceMic() }
+                        onRetryMic = { controller.triggerVoiceMic() },
+                        onToggleLiteLanguage = { controller.toggleVoiceLiteLanguage() }
                     )
                 } else if (state.activePanel == KeyboardPanel.KEYS) {
                     val keySpacing = settings.keySpacingDp.dp
@@ -606,7 +616,7 @@ private fun QuickSymbolsStripRow(
         ) {
             Icon(
                 imageVector = Icons.Default.Mic,
-                contentDescription = "Offline Voice Typing",
+                contentDescription = "Voice Typing",
                 tint = if (micActive) theme.accent() else theme.toolbarIcon(),
                 modifier = Modifier.size(16.dp)
             )
